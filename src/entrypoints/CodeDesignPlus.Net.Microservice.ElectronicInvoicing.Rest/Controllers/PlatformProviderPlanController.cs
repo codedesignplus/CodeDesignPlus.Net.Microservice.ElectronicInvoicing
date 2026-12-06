@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Exceptions.Guards;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Quota;
 using NodaTime.Text;
@@ -15,6 +16,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// <param name="mediator">Mediator that sends the queries.</param>
 [Route("api/[controller]")]
 [ApiController]
+[Description("Plan del proveedor tecnológico de la plataforma")]
 public class PlatformProviderPlanController(IMediator mediator) : ControllerBase
 {
     /// <summary>
@@ -28,6 +30,7 @@ public class PlatformProviderPlanController(IMediator mediator) : ControllerBase
     /// <returns>How the month stands.</returns>
     /// <response code="204">The contract does not cover the month.</response>
     [HttpGet]
+    [Description("Consultar un mes del plan del proveedor tecnológico")]
     [ProducesResponseType<ProviderPlanMonth>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> GetMonth([FromQuery] string? month, CancellationToken cancellationToken)

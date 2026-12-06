@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands.RegisterIssuer;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands.UpdateIssuer;
@@ -16,6 +17,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 /// <param name="platformIssuer">Whether the controller works with the platform's issuer.</param>
+[Description("Emisor de factura electrónica: operaciones compartidas por la copropiedad y la plataforma")]
 public abstract class IssuerControllerBase(IMediator mediator, bool platformIssuer) : ControllerBase
 {
     /// <summary>
@@ -29,6 +31,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <returns>The issuer.</returns>
     /// <response code="204">No issuer is registered yet.</response>
     [HttpGet]
+    [Description("Consultar el emisor")]
     [ProducesResponseType<IssuerDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> GetIssuer(CancellationToken cancellationToken)
@@ -50,6 +53,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The options of the form.</returns>
     [HttpGet("options")]
+    [Description("Consultar las opciones del formulario del emisor")]
     [ProducesResponseType<IssuerOptionsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetIssuerOptions([FromQuery] string? country, CancellationToken cancellationToken)
     {
@@ -67,6 +71,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The issuer was registered.</returns>
     [HttpPost]
+    [Description("Registrar el emisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> RegisterIssuer([FromBody] RegisterIssuerCommand command, CancellationToken cancellationToken)
     {
@@ -86,6 +91,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The issuer was updated.</returns>
     [HttpPut]
+    [Description("Actualizar el emisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateIssuer([FromBody] UpdateIssuerCommand command, CancellationToken cancellationToken)
     {
@@ -105,6 +111,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The provider was chosen.</returns>
     [HttpPut("provider")]
+    [Description("Elegir el proveedor del emisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> ChooseProvider([FromBody] ChooseIssuerProviderCommand command, CancellationToken cancellationToken)
     {
@@ -124,6 +131,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The mandate was accepted.</returns>
     [HttpPost("mandate")]
+    [Description("Aceptar el mandato del emisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> AcceptMandate([FromBody] AcceptIssuerMandateCommand command, CancellationToken cancellationToken)
     {
@@ -144,6 +152,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The issuer was created in its provider.</returns>
     [HttpPost("provision")]
+    [Description("Crear el emisor en su proveedor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Provision([FromBody] ProvisionIssuerCommand command, CancellationToken cancellationToken)
     {
@@ -163,6 +172,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The enablement tests started.</returns>
     [HttpPost("testing")]
+    [Description("Iniciar las pruebas de habilitación del emisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> StartTesting([FromBody] StartIssuerTestingCommand command, CancellationToken cancellationToken)
     {
@@ -181,6 +191,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The issuer was enabled.</returns>
     [HttpPost("enable")]
+    [Description("Habilitar el emisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Enable([FromBody] EnableIssuerCommand command, CancellationToken cancellationToken)
     {
@@ -198,6 +209,7 @@ public abstract class IssuerControllerBase(IMediator mediator, bool platformIssu
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The issuer was suspended.</returns>
     [HttpPost("suspend")]
+    [Description("Suspender el emisor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Suspend(CancellationToken cancellationToken)
     {

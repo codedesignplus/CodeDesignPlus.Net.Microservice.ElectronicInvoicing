@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
@@ -12,6 +14,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]
 [ApiController]
+[Description("Documentos electrónicos de la copropiedad")]
 public class ElectronicDocumentController(IMediator mediator) : ElectronicDocumentControllerBase(mediator, false)
 {
 }

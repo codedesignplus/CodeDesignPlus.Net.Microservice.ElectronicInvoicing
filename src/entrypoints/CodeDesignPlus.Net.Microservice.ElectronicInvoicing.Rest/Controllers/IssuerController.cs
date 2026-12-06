@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
@@ -13,6 +14,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]
 [ApiController]
+[Description("Emisor de factura electrónica de la copropiedad")]
 public class IssuerController(IMediator mediator) : IssuerControllerBase(mediator, false)
 {
     private readonly IMediator mediator = mediator;
@@ -27,6 +29,7 @@ public class IssuerController(IMediator mediator) : IssuerControllerBase(mediato
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The fiscal profile was synchronized.</returns>
     [HttpPost("sync-fiscal-profile")]
+    [Description("Sincronizar el perfil fiscal del emisor de la copropiedad")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> SyncFiscalProfile(CancellationToken cancellationToken)
     {

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.NumberingRange;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.Enums;
 
@@ -12,6 +13,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 /// <param name="platformIssuer">Whether the controller works with the platform's issuer.</param>
+[Description("Rangos de numeración: operaciones compartidas por la copropiedad y la plataforma")]
 public abstract class NumberingRangeControllerBase(IMediator mediator, bool platformIssuer) : ControllerBase
 {
     /// <summary>
@@ -25,6 +27,7 @@ public abstract class NumberingRangeControllerBase(IMediator mediator, bool plat
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The numbering ranges.</returns>
     [HttpGet]
+    [Description("Consultar los rangos de numeración")]
     [ProducesResponseType<List<NumberingRangeDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetNumberingRanges([FromQuery] ElectronicDocumentType? documentType, CancellationToken cancellationToken)
     {
@@ -45,6 +48,7 @@ public abstract class NumberingRangeControllerBase(IMediator mediator, bool plat
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The identifier of the numbering range.</returns>
     [HttpPost]
+    [Description("Registrar un rango de numeración")]
     [ProducesResponseType<Guid>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RegisterNumberingRange([FromBody] RegisterNumberingRangeCommand command, CancellationToken cancellationToken)
     {
@@ -64,6 +68,7 @@ public abstract class NumberingRangeControllerBase(IMediator mediator, bool plat
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The identifier of the numbering range.</returns>
     [HttpPost("sync")]
+    [Description("Sincronizar un rango de numeración desde el proveedor")]
     [ProducesResponseType<Guid>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SyncNumberingRange([FromBody] SyncNumberingRangeCommand command, CancellationToken cancellationToken)
     {

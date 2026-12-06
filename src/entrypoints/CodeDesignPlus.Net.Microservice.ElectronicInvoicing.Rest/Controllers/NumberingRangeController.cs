@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
@@ -11,6 +13,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]
 [ApiController]
+[Description("Rangos de numeración de la copropiedad")]
 public class NumberingRangeController(IMediator mediator) : NumberingRangeControllerBase(mediator, false)
 {
 }

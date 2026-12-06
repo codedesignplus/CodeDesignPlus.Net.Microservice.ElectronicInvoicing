@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.ElectronicDocument.Commands.RetryElectronicDocument;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.ElectronicDocument.Queries.GetAllElectronicDocuments;
 using CodeDesignPlus.Net.Core.Abstractions.Models.Pager;
@@ -14,6 +15,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 /// <param name="platformIssuer">Whether the controller works with the platform's issuer.</param>
+[Description("Documentos electrónicos: operaciones compartidas por la copropiedad y la plataforma")]
 public abstract class ElectronicDocumentControllerBase(IMediator mediator, bool platformIssuer) : ControllerBase
 {
     /// <summary>
@@ -27,6 +29,7 @@ public abstract class ElectronicDocumentControllerBase(IMediator mediator, bool 
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A page of electronic documents.</returns>
     [HttpGet]
+    [Description("Consultar los documentos electrónicos")]
     [ProducesResponseType<Pagination<ElectronicDocumentDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetElectronicDocuments([FromQuery] C.Criteria criteria, CancellationToken cancellationToken)
     {
@@ -46,6 +49,7 @@ public abstract class ElectronicDocumentControllerBase(IMediator mediator, bool 
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The electronic document.</returns>
     [HttpGet("{id:guid}")]
+    [Description("Consultar un documento electrónico por id")]
     [ProducesResponseType<ElectronicDocumentDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetElectronicDocumentById(Guid id, CancellationToken cancellationToken)
     {
@@ -65,6 +69,7 @@ public abstract class ElectronicDocumentControllerBase(IMediator mediator, bool 
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The electronic document as it stands after the retry.</returns>
     [HttpPost("{id:guid}/retry")]
+    [Description("Reintentar el envío de un documento electrónico")]
     [ProducesResponseType<IssuedDocumentDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RetryElectronicDocument(Guid id, CancellationToken cancellationToken)
     {

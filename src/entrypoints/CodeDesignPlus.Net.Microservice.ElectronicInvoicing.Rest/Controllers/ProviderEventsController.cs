@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Exceptions;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Documents;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.ElectronicDocument.Commands.ProcessProviderEvent;
@@ -15,6 +16,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 /// <param name="mediator">Mediator that sends the commands.</param>
 [Route("api/[controller]")]
 [ApiController]
+[Description("Eventos de los proveedores tecnológicos")]
 public class ProviderEventsController(IMediator mediator) : ControllerBase
 {
     /// <summary>
@@ -33,6 +35,7 @@ public class ProviderEventsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [HttpPost("{provider}")]
+    [Description("Recibir un evento de un proveedor tecnológico")]
     [AllowAnonymous]
     public async Task<IActionResult> Receive(string provider, CancellationToken cancellationToken)
     {
