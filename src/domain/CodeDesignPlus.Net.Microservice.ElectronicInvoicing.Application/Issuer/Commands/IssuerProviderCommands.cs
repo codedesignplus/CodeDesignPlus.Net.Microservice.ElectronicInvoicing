@@ -4,13 +4,13 @@ using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Pro
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands;
 
 /// <summary>
-/// Creates the issuer of the tenant of the user in its provider, when the provider creates issuers through its API.
+/// Creates the issuer in its technology provider.
 /// </summary>
-/// <param name="FirstName">First names of the person the provider registers as its user.</param>
-/// <param name="LastName">Last names of that person.</param>
-/// <param name="Email">Email of that person.</param>
-/// <param name="Phone">Phone of that person.</param>
-public record ProvisionIssuerCommand(string FirstName, string LastName, string Email, string Phone) : IRequest
+/// <param name="FirstName">The first names of the person the provider registers as the user of the issuer, such as <c>Laura</c>.</param>
+/// <param name="LastName">The last names of that person, such as <c>Gómez Restrepo</c>.</param>
+/// <param name="Email">The email of that person, such as <c>laura.gomez@losalmendros.com.co</c>.</param>
+/// <param name="Phone">The mobile phone of that person, such as <c>3104567890</c>.</param>
+public record ProvisionIssuerCommand(string FirstName, string LastName, string Email, string Phone) : ICommand
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -45,14 +45,14 @@ public class ProvisionIssuerValidator : AbstractValidator<ProvisionIssuerCommand
 /// <param name="pubsub">The bus.</param>
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user.</param>
-public class ProvisionIssuerCommandHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user) : IRequestHandler<ProvisionIssuerCommand>
+public class ProvisionIssuerCommandHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user) : ICommandHandler<ProvisionIssuerCommand>
 {
     /// <summary>
     /// Creates the issuer in the provider and keeps its id there.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task Handle(ProvisionIssuerCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(ProvisionIssuerCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -65,7 +65,7 @@ public class ProvisionIssuerCommandHandler(IIssuerRepository issuers, IElectroni
         // Created already: the retry ends well without creating a second one in the provider.
         if (!string.IsNullOrWhiteSpace(issuer.ProviderIssuerId))
         {
-            return;
+            return Unit.Value;
         }
 
         var provisioning = factory.FindProvisioning(issuer.Provider);
@@ -76,5 +76,7 @@ public class ProvisionIssuerCommandHandler(IIssuerRepository issuers, IElectroni
         var provisioned = await provisioning.ProvisionAsync(ProviderIssuer.From(issuer), new IssuerContact(request.FirstName, request.LastName, request.Email, request.Phone), cancellationToken);
 
         await IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, x => x.MarkProvisioned(provisioned.ProviderIssuerId, user.IdUser), cancellationToken);
+
+        return Unit.Value;
     }
 }

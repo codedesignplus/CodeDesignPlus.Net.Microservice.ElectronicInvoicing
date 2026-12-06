@@ -86,7 +86,7 @@ public class StartIssuerTestingCommandHandlerTest
         Runs(ProviderDocumentStatus.Rejected);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(new StartIssuerTestingCommand(TestSetId), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(new StartIssuerTestingCommand(TestSetId), CancellationToken.None));
 
         // Assert
         Assert.Equal((AppErrors.TestSetRejected.GetCode(), IssuerStatus.Draft), (exception.Code, issuer.Status));

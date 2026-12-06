@@ -69,6 +69,15 @@
     "166": "The fiscal data the issuer must follow carry two versions that rule from the same day: send only one per day.",
     "167": "The version that rules from {0} carries the responsibility {1}, which is not among the ones decided outside the issuer.",
     "168": "The platform's issuer does not follow fiscal data decided outside it: its fiscal data are edited on its screen.",
-    "169": "The code that says why the provider did not accept the fiscal data of the issuer is required."
+    "169": "The code that says why the provider did not accept the fiscal data of the issuer is required.",
+    "170": "The plan of the provider must include at least one document a month.",
+    "171": "The time zone of the calendar of the provider is not a valid IANA time zone.",
+    "172": "The contract with the provider must end after the day it starts.",
+    "173": "The plan of the provider needs at least one tier with the price of the documents over the included ones.",
+    "174": "Each tier of the plan needs a price that is not negative, in a valid currency.",
+    "175": "Every tier of the plan must be priced in the same currency.",
+    "176": "Each tier of the plan must end after the included documents and after the previous tier; only the last one may have no end.",
+    "177": "The thresholds of the plan must be percentages between 1 and 100.",
+    "178": "The days of notice before the end of the contract cannot be negative."
   }
 }

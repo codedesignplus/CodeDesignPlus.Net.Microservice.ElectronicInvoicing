@@ -6,10 +6,10 @@ using Microsoft.Extensions.Options;
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands;
 
 /// <summary>
-/// Changes the provider the issuer of the tenant of the user issues with, before it exists in a provider.
+/// Changes the technology provider of the issuer, before the issuer is created in a provider.
 /// </summary>
-/// <param name="Provider">The code of the provider; it must be allowed in the country of the issuer.</param>
-public record ChooseIssuerProviderCommand(string Provider) : IRequest
+/// <param name="Provider">The code of the provider, such as <c>Alanube</c>. It must be one of the providers the options of the issuer offer for its country.</param>
+public record ChooseIssuerProviderCommand(string Provider) : ICommand
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -43,14 +43,14 @@ public class ChooseIssuerProviderValidator : AbstractValidator<ChooseIssuerProvi
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user.</param>
 /// <param name="options">The options of the service.</param>
-public class ChooseIssuerProviderCommandHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, ITestProviderGrantRepository grants, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<ChooseIssuerProviderCommand>
+public class ChooseIssuerProviderCommandHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, ITestProviderGrantRepository grants, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<ChooseIssuerProviderCommand>
 {
     /// <summary>
     /// Changes the provider.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task Handle(ChooseIssuerProviderCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(ChooseIssuerProviderCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -58,15 +58,17 @@ public class ChooseIssuerProviderCommandHandler(IIssuerRepository issuers, IElec
         var granted = options.Value.IsTestProvider(request.Provider) && await TestProviderAccess.IsGrantedAsync(grants, tenant, cancellationToken);
 
         await IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, issuer => issuer.ChooseProvider(IssuerWrites.AllowedProvider(options.Value, factory, issuer.Country, request.Provider, granted).Code, user.IdUser), cancellationToken);
+
+        return Unit.Value;
     }
 }
 
 /// <summary>
-/// Records the mandate the issuer of the tenant of the user accepted for this service to issue on its behalf.
+/// Records the mandate the issuer accepts so the provider can issue on its behalf.
 /// </summary>
-/// <param name="Version">The version of the text accepted.</param>
-/// <param name="File">The signed document, already stored in ms-filestorage.</param>
-public record AcceptIssuerMandateCommand(string Version, StoredFile? File) : IRequest
+/// <param name="Version">The version of the mandate accepted, as the options of the issuer give it, such as <c>1.0</c>.</param>
+/// <param name="File">The signed mandate, already uploaded to the file storage. Optional.</param>
+public record AcceptIssuerMandateCommand(string Version, StoredFile? File) : ICommand
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -98,14 +100,14 @@ public class AcceptIssuerMandateValidator : AbstractValidator<AcceptIssuerMandat
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user.</param>
 /// <param name="clock">The clock.</param>
-public class AcceptIssuerMandateCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IClock clock) : IRequestHandler<AcceptIssuerMandateCommand>
+public class AcceptIssuerMandateCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IClock clock) : ICommandHandler<AcceptIssuerMandateCommand>
 {
     /// <summary>
     /// Records the mandate, signed by the user.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public Task Handle(AcceptIssuerMandateCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(AcceptIssuerMandateCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -113,19 +115,18 @@ public class AcceptIssuerMandateCommandHandler(IIssuerRepository issuers, IPubSu
 
         var mandate = new IssuerMandate(request.Version, clock.GetCurrentInstant(), user.IdUser, request.File);
 
-        return IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, issuer => issuer.AcceptMandate(mandate, user.IdUser), cancellationToken);
+        await IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, issuer => issuer.AcceptMandate(mandate, user.IdUser), cancellationToken);
+
+        return Unit.Value;
     }
 }
 
 /// <summary>
-/// Starts the enablement tests of the issuer of the tenant of the user with the test set the tax authority gave.
+/// Starts the enablement tests of the issuer with the test set the tax authority gave.
 /// </summary>
-/// <param name="TestSetId">The id of the test set.</param>
-/// <param name="DocumentType">
-/// The type of document the test set enables, for the providers that send the test set on their own; null is the
-/// invoice. The tax authority gives a test set for the invoices (with their notes) and another for the point of sale.
-/// </param>
-public record StartIssuerTestingCommand(string TestSetId, ElectronicDocumentType? DocumentType = null) : IRequest
+/// <param name="TestSetId">The identifier of the test set the tax authority gave, such as <c>a70562e0-631e-4ceb-aa65-36887b57dc17</c>.</param>
+/// <param name="DocumentType">The type of document the test set enables, for the providers that send the test set themselves. Leave it empty for the invoice. The tax authority gives one test set for the invoices, with their notes, and another for the point of sale.</param>
+public record StartIssuerTestingCommand(string TestSetId, ElectronicDocumentType? DocumentType = null) : ICommand
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -165,14 +166,14 @@ public class StartIssuerTestingValidator : AbstractValidator<StartIssuerTestingC
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user.</param>
 /// <param name="logger">The logger.</param>
-public class StartIssuerTestingCommandHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, ILogger<StartIssuerTestingCommandHandler> logger) : IRequestHandler<StartIssuerTestingCommand>
+public class StartIssuerTestingCommandHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, ILogger<StartIssuerTestingCommandHandler> logger) : ICommandHandler<StartIssuerTestingCommand>
 {
     /// <summary>
     /// Starts the enablement tests, when the provider sends the test set through its API.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task Handle(StartIssuerTestingCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(StartIssuerTestingCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -195,19 +196,21 @@ public class StartIssuerTestingCommandHandler(IIssuerRepository issuers, IElectr
 
             if (issuer.Status == IssuerStatus.Enabled)
             {
-                return;
+                return Unit.Value;
             }
         }
 
         await IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, x => x.StartTesting(request.TestSetId, user.IdUser), cancellationToken);
+
+        return Unit.Value;
     }
 }
 
 /// <summary>
-/// Enables the issuer of the tenant of the user to send to an environment.
+/// Enables the issuer to issue in an environment of the tax authority.
 /// </summary>
-/// <param name="Environment">Where its documents go from now on: tests or production.</param>
-public record EnableIssuerCommand(IssuerEnvironment Environment) : IRequest
+/// <param name="Environment">Where its documents go from now on: tests, enablement or production.</param>
+public record EnableIssuerCommand(IssuerEnvironment Environment) : ICommand
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -239,27 +242,29 @@ public class EnableIssuerValidator : AbstractValidator<EnableIssuerCommand>
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user.</param>
 /// <param name="options">The options of the service, which say which providers are test ones.</param>
-public class EnableIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<EnableIssuerCommand>
+public class EnableIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<EnableIssuerCommand>
 {
     /// <summary>
     /// Enables the issuer and announces it.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public Task Handle(EnableIssuerCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(EnableIssuerCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
         var tenant = IssuerScope.TenantOf(request.PlatformIssuer, user);
 
-        return IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, issuer => issuer.Enable(request.Environment, options.Value.IsTestProvider(issuer.Provider), user.IdUser), cancellationToken);
+        await IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, issuer => issuer.Enable(request.Environment, options.Value.IsTestProvider(issuer.Provider), user.IdUser), cancellationToken);
+
+        return Unit.Value;
     }
 }
 
 /// <summary>
 /// Suspends the issuer of the tenant of the user: it does not issue until it is enabled again.
 /// </summary>
-public record SuspendIssuerCommand : IRequest
+public record SuspendIssuerCommand : ICommand
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -276,19 +281,21 @@ public record SuspendIssuerCommand : IRequest
 /// <param name="pubsub">The bus.</param>
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user.</param>
-public class SuspendIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user) : IRequestHandler<SuspendIssuerCommand>
+public class SuspendIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user) : ICommandHandler<SuspendIssuerCommand>
 {
     /// <summary>
     /// Suspends the issuer and announces it.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public Task Handle(SuspendIssuerCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(SuspendIssuerCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
         var tenant = IssuerScope.TenantOf(request.PlatformIssuer, user);
 
-        return IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, issuer => issuer.Suspend(Errors.IssuerSuspendedByUser.GetCode(), user.IdUser), cancellationToken);
+        await IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, issuer => issuer.Suspend(Errors.IssuerSuspendedByUser.GetCode(), user.IdUser), cancellationToken);
+
+        return Unit.Value;
     }
 }

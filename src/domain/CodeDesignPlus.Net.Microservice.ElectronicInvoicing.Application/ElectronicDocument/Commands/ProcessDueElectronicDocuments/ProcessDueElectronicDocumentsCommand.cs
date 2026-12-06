@@ -7,7 +7,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Electr
 /// <summary>
 /// The round of the status job: sends the drafts and asks about the sent documents whose next look is due.
 /// </summary>
-public record ProcessDueElectronicDocumentsCommand : IRequest<DueDocumentsSummary>;
+public record ProcessDueElectronicDocumentsCommand : ICommand<DueDocumentsSummary>;
 
 /// <summary>
 /// What a round of the status job did.
@@ -30,7 +30,7 @@ public sealed record DueDocumentsSummary(int Looked, IReadOnlyDictionary<Process
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
 /// <param name="logger">The logger.</param>
-public class ProcessDueElectronicDocumentsCommandHandler(IElectronicDocumentRepository repository, IMediator mediator, IClock clock, IOptions<ElectronicInvoicingOptions> options, ILogger<ProcessDueElectronicDocumentsCommandHandler> logger) : IRequestHandler<ProcessDueElectronicDocumentsCommand, DueDocumentsSummary>
+public class ProcessDueElectronicDocumentsCommandHandler(IElectronicDocumentRepository repository, IMediator mediator, IClock clock, IOptions<ElectronicInvoicingOptions> options, ILogger<ProcessDueElectronicDocumentsCommandHandler> logger) : ICommandHandler<ProcessDueElectronicDocumentsCommand, DueDocumentsSummary>
 {
     /// <summary>
     /// Runs the round.
@@ -39,7 +39,7 @@ public class ProcessDueElectronicDocumentsCommandHandler(IElectronicDocumentRepo
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>What the round did.</returns>
     /// <exception cref="InvalidOperationException">Thrown at the end when the round of any document failed.</exception>
-    public async Task<DueDocumentsSummary> Handle(ProcessDueElectronicDocumentsCommand request, CancellationToken cancellationToken)
+    public async ValueTask<DueDocumentsSummary> Handle(ProcessDueElectronicDocumentsCommand request, CancellationToken cancellationToken)
     {
         var due = await repository.FindDueAsync(clock.GetCurrentInstant(), options.Value.StatusCheck.BatchSize, cancellationToken);
         var byOutcome = new Dictionary<ProcessOutcome, int>();

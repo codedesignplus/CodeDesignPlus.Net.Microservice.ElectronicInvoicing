@@ -85,7 +85,7 @@ public class StoredIssuerTaxIdTest
         StoredIssuer(taxId);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => IssueHandler().Handle(Issue(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await IssueHandler().Handle(Issue(), CancellationToken.None));
 
         // Assert
         Assert.Equal((DomainErrors.IssuerTaxIdWithoutItsCheckDigit.GetCode(), Layer.Domain), (exception.Code, exception.Layer));
@@ -152,7 +152,7 @@ public class StoredIssuerTaxIdTest
         StoredIssuer("901777333");
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => RetryHandler().Handle(new RetryElectronicDocumentCommand(document.Id, null, Input()), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await RetryHandler().Handle(new RetryElectronicDocumentCommand(document.Id, null, Input()), CancellationToken.None));
 
         // Assert
         Assert.Equal((DomainErrors.IssuerTaxIdWithoutItsCheckDigit.GetCode(), ElectronicDocumentStatus.Rejected), (exception.Code, document.Status));

@@ -4,7 +4,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Electr
 /// The electronic documents of the tenant of the user (or of the platform's issuer), filtered and sorted by the criteria.
 /// </summary>
 /// <param name="Criteria">Filter, order and page.</param>
-public record GetAllElectronicDocumentsQuery(C.Criteria Criteria) : IRequest<Pagination<ElectronicDocumentDto>>
+public record GetAllElectronicDocumentsQuery(C.Criteria Criteria) : IQuery<Pagination<ElectronicDocumentDto>>
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -19,7 +19,7 @@ public record GetAllElectronicDocumentsQuery(C.Criteria Criteria) : IRequest<Pag
 /// </summary>
 /// <param name="repository">The repository of the documents.</param>
 /// <param name="user">The context of the user who asks.</param>
-public class GetAllElectronicDocumentsQueryHandler(IElectronicDocumentRepository repository, IUserContext user) : IRequestHandler<GetAllElectronicDocumentsQuery, Pagination<ElectronicDocumentDto>>
+public class GetAllElectronicDocumentsQueryHandler(IElectronicDocumentRepository repository, IUserContext user) : IQueryHandler<GetAllElectronicDocumentsQuery, Pagination<ElectronicDocumentDto>>
 {
     /// <summary>
     /// Reads the page of documents inside the tenant of the user.
@@ -27,7 +27,7 @@ public class GetAllElectronicDocumentsQueryHandler(IElectronicDocumentRepository
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The page.</returns>
-    public async Task<Pagination<ElectronicDocumentDto>> Handle(GetAllElectronicDocumentsQuery request, CancellationToken cancellationToken)
+    public async ValueTask<Pagination<ElectronicDocumentDto>> Handle(GetAllElectronicDocumentsQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

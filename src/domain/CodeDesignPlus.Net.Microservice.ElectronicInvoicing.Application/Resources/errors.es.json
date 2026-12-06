@@ -28,6 +28,11 @@
     "226": "Indica el país del emisor: este servicio factura en más de uno.",
     "227": "Ese país no tiene facturación electrónica configurada.",
     "228": "Falta el régimen tributario del emisor: envíalo, o declara primero dónde se decide.",
-    "229": "Todavía no ha llegado la condición fiscal que debe seguir el emisor: declara primero si la organización es responsable de IVA."
+    "229": "Todavía no ha llegado la condición fiscal que debe seguir el emisor: declara primero si la organización es responsable de IVA.",
+    "230": "El proveedor {0} no tiene un plan registrado: regístralo antes de usarlo.",
+    "231": "El proveedor {0} ya tiene un plan registrado: actualízalo en lugar de registrarlo otra vez.",
+    "232": "No hay ningún plan de proveedor registrado: registra el plan contratado con el proveedor.",
+    "233": "No se pudo resolver la zona horaria del emisor.",
+    "234": "Hay más de un plan de proveedor registrado: indica el proveedor del plan."
   }
 }

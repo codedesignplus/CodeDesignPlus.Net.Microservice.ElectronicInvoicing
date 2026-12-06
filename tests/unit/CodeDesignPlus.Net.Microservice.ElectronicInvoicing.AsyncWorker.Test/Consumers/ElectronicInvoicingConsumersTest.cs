@@ -6,7 +6,7 @@ using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.AsyncWorker.Jobs;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.DomainEvents;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.Enums;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Tests.Shared;
-using MediatR;
+using Mediator;
 using NodaTime;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.AsyncWorker.Test.Consumers;

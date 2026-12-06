@@ -1,16 +1,20 @@
+using System.ComponentModel;
+
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The electronic documents of the tenant of the session. They are issued by the services that originate them, through
-/// gRPC; here they are read and retried.
+/// Electronic documents: the invoices, credit and debit notes and point-of-sale tickets of the issuer of the tenant of
+/// the session, with their status before the tax authority (in Colombia, the DIAN).
 /// </summary>
 /// <remarks>
-/// The XML and the PDF are references to ms-filestorage in each document (<c>xml</c>, <c>pdf</c>,
-/// <c>attachedDocument</c>): they are downloaded there, with its permissions.
+/// The documents are issued by the processes that originate them (a collection, a sale); here they are read, and a
+/// document that is still waiting can be retried. The signed XML, the attached document and the PDF of each document are
+/// file references (<c>xml</c>, <c>attachedDocument</c>, <c>pdf</c>) that are downloaded from the file storage.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]
 [ApiController]
+[Description("Documentos electrónicos de la copropiedad")]
 public class ElectronicDocumentController(IMediator mediator) : ElectronicDocumentControllerBase(mediator, false)
 {
 }

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 using CodeDesignPlus.Net.Exceptions.Extensions;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Providers;
 
@@ -146,7 +146,7 @@ public static class AlanubeMapper
     /// <param name="document">The document; <see cref="Problems"/> found nothing in it.</param>
     /// <param name="options">The options of Alanube.</param>
     /// <returns>The body.</returns>
-    public static JsonObject ToRequest(ProviderIssuer issuer, ProviderDocument document, AlanubeOptions options)
+    public static JObject ToRequest(ProviderIssuer issuer, ProviderDocument document, AlanubeOptions options)
     {
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(document);
@@ -158,7 +158,7 @@ public static class AlanubeMapper
         var kind = options.For(document.Type);
         var number = document.Number!;
 
-        var body = new JsonObject();
+        var body = new JObject();
 
         if (!string.IsNullOrWhiteSpace(kind.DocumentType) && document.Type is ElectronicDocumentType.Invoice or ElectronicDocumentType.CreditNote)
         {
@@ -171,7 +171,7 @@ public static class AlanubeMapper
         }
 
         // The number is a number in the invoice and the notes, and a text in the documents of the point of sale.
-        body["number"] = pointOfSale ? JsonValue.Create(number.Consecutive.ToString(CultureInfo.InvariantCulture)) : JsonValue.Create(number.Consecutive);
+        body["number"] = pointOfSale ? new JValue(number.Consecutive.ToString(CultureInfo.InvariantCulture)) : new JValue(number.Consecutive);
 
         if (document.Type is ElectronicDocumentType.Invoice or ElectronicDocumentType.PosTicket)
         {
@@ -182,9 +182,9 @@ public static class AlanubeMapper
 
         body["company"] = CompanyOf(issuer, options);
         body["customer"] = CustomerOf(content.Buyer, pointOfSale);
-        body["items"] = new JsonArray([.. content.Lines.Select(x => (JsonNode)ItemOf(x, digits, pointOfSale))]);
+        body["items"] = new JArray(content.Lines.Select(x => ItemOf(x, digits, pointOfSale)));
         body["totalAmounts"] = TotalsOf(content, digits, pointOfSale);
-        body["payments"] = new JsonArray(PaymentOf(document, options));
+        body["payments"] = new JArray(PaymentOf(document, options));
 
         // Only the ticket has a place for its register in Alanube: the adjustment note of the ticket has none
         // (docs/alanube/api/reference-createadjustmentnoteequivalentdocument.md).
@@ -195,18 +195,18 @@ public static class AlanubeMapper
 
         if (content.Prepayments is { Count: > 0 } prepayments && document.Type is ElectronicDocumentType.Invoice or ElectronicDocumentType.DebitNote)
         {
-            body["advancePayments"] = new JsonArray([.. prepayments.Select(x => (JsonNode)new JsonObject
+            body["advancePayments"] = new JArray(prepayments.Select(x => new JObject
             {
                 ["advanceId"] = x.Id,
                 ["advanceAmount"] = Major(x.Amount, digits),
                 ["advanceReceivedDate"] = DateOf(x.ReceivedOn)
-            })]);
+            }));
         }
 
         if (content.Notes is { Count: > 0 } notes)
         {
             // The adjustment note of a ticket takes one text; the rest, a list.
-            body["note"] = document.Type == ElectronicDocumentType.PosAdjustmentNote ? JsonValue.Create(string.Join('\n', notes)) : new JsonArray([.. notes.Select(x => (JsonNode)JsonValue.Create(x)!)]);
+            body["note"] = document.Type == ElectronicDocumentType.PosAdjustmentNote ? new JValue(string.Join('\n', notes)) : new JArray(notes);
         }
 
         return body;
@@ -218,7 +218,7 @@ public static class AlanubeMapper
     /// <param name="issuer">The issuer.</param>
     /// <param name="options">The options of Alanube.</param>
     /// <returns>The company, with its id in Alanube.</returns>
-    public static JsonObject CompanyOf(ProviderIssuer issuer, AlanubeOptions options)
+    public static JObject CompanyOf(ProviderIssuer issuer, AlanubeOptions options)
     {
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(options);
@@ -239,7 +239,7 @@ public static class AlanubeMapper
     /// <param name="issuer">The issuer.</param>
     /// <param name="options">The options of Alanube.</param>
     /// <returns>The body.</returns>
-    public static JsonObject CompanyRequestOf(ProviderIssuer issuer, AlanubeOptions options)
+    public static JObject CompanyRequestOf(ProviderIssuer issuer, AlanubeOptions options)
     {
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(options);
@@ -250,7 +250,7 @@ public static class AlanubeMapper
         company["identification"] = IdentificationOf(issuer.TaxId);
         company["dv"] = CheckDigitOf(issuer.TaxId);
         company["useAlegraCertificate"] = options.UseProviderCertificate;
-        company["notificationByEmail"] = new JsonObject { ["enabled"] = options.NotifyBuyerByEmail };
+        company["notificationByEmail"] = new JObject { ["enabled"] = options.NotifyBuyerByEmail };
 
         if (options.Webhooks.Enabled && options.Webhooks.Url is { } url)
         {
@@ -268,7 +268,7 @@ public static class AlanubeMapper
     /// <param name="issuer">The issuer.</param>
     /// <param name="options">The options of Alanube.</param>
     /// <returns>The body.</returns>
-    public static JsonObject CompanyUpdateOf(ProviderIssuer issuer, AlanubeOptions options)
+    public static JObject CompanyUpdateOf(ProviderIssuer issuer, AlanubeOptions options)
     {
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(options);
@@ -282,7 +282,7 @@ public static class AlanubeMapper
     /// </summary>
     /// <param name="options">The options of Alanube.</param>
     /// <returns>The body, or null when the webhooks are off.</returns>
-    public static JsonObject? WebhooksUpdateOf(AlanubeOptions options)
+    public static JObject? WebhooksUpdateOf(AlanubeOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
@@ -291,7 +291,7 @@ public static class AlanubeMapper
             return null;
         }
 
-        return new JsonObject { ["webhooks"] = WebhooksOf(url, options.Webhooks.Header!, options.Webhooks.Secret!) };
+        return new JObject { ["webhooks"] = WebhooksOf(url, options.Webhooks.Header!, options.Webhooks.Secret!) };
     }
 
     /// <summary>
@@ -352,9 +352,9 @@ public static class AlanubeMapper
 
     private static bool IsPointOfSale(ElectronicDocumentType type) => type is ElectronicDocumentType.PosTicket or ElectronicDocumentType.PosAdjustmentNote;
 
-    private static JsonObject ResolutionOf(ProviderNumberingRange range, bool withTechnicalKey)
+    private static JObject ResolutionOf(ProviderNumberingRange range, bool withTechnicalKey)
     {
-        var resolution = new JsonObject
+        var resolution = new JObject
         {
             ["resolutionNumber"] = range.ResolutionNumber,
             ["prefix"] = range.Prefix,
@@ -372,7 +372,7 @@ public static class AlanubeMapper
         return resolution;
     }
 
-    private static void AddCorrection(JsonObject body, ElectronicDocumentType type, DocumentContent content, AlanubeDocumentOptions kind)
+    private static void AddCorrection(JObject body, ElectronicDocumentType type, DocumentContent content, AlanubeDocumentOptions kind)
     {
         if (content.BillingReference is not { } reference)
         {
@@ -382,7 +382,7 @@ public static class AlanubeMapper
         if (type is ElectronicDocumentType.CreditNote or ElectronicDocumentType.DebitNote)
         {
             body["conceptCode"] = content.CorrectionConceptCode;
-            body["associatedDocuments"] = new JsonArray(new JsonObject
+            body["associatedDocuments"] = new JArray(new JObject
             {
                 ["date"] = DateOf(reference.IssueDate),
                 ["documentType"] = kind.CorrectedDocumentType,
@@ -396,8 +396,8 @@ public static class AlanubeMapper
 
         if (type == ElectronicDocumentType.PosAdjustmentNote)
         {
-            body["discrepancy"] = new JsonObject { ["responseCode"] = int.Parse(content.CorrectionConceptCode!, NumberStyles.None, CultureInfo.InvariantCulture) };
-            body["documentReference"] = new JsonObject
+            body["discrepancy"] = new JObject { ["responseCode"] = int.Parse(content.CorrectionConceptCode!, NumberStyles.None, CultureInfo.InvariantCulture) };
+            body["documentReference"] = new JObject
             {
                 ["fullNumber"] = new DocumentNumber(reference.Prefix, reference.Consecutive).ToString(),
                 ["cude"] = reference.Cufe,
@@ -406,16 +406,16 @@ public static class AlanubeMapper
         }
     }
 
-    private static JsonObject FiscalDataOf(ProviderIssuer issuer, AlanubeOptions options)
+    private static JObject FiscalDataOf(ProviderIssuer issuer, AlanubeOptions options)
     {
-        var data = new JsonObject
+        var data = new JObject
         {
             ["organizationType"] = OrganizationTypeOf(issuer.PersonTypeCode),
             ["identificationType"] = issuer.TaxIdTypeCode,
             ["regimeCode"] = string.Join(';', issuer.TaxResponsibilities ?? []),
             ["email"] = issuer.Email,
             ["phone"] = issuer.Phone,
-            ["address"] = new JsonObject
+            ["address"] = new JObject
             {
                 ["address"] = issuer.Address.Street,
                 ["city"] = issuer.Address.CityCode,
@@ -427,15 +427,15 @@ public static class AlanubeMapper
 
         if (options.TaxSchemeByRegime.TryGetValue(issuer.TaxRegimeCode ?? string.Empty, out var scheme) && !string.IsNullOrWhiteSpace(scheme))
         {
-            data["taxCode"] = new JsonObject { ["id"] = scheme };
+            data["taxCode"] = new JObject { ["id"] = scheme };
         }
 
         return data;
     }
 
-    private static JsonObject CustomerOf(Buyer buyer, bool pointOfSale)
+    private static JObject CustomerOf(Buyer buyer, bool pointOfSale)
     {
-        var customer = new JsonObject
+        var customer = new JObject
         {
             ["name"] = buyer.Name,
             ["organizationType"] = OrganizationTypeOf(buyer.PersonTypeCode),
@@ -450,7 +450,7 @@ public static class AlanubeMapper
 
         if (!string.IsNullOrWhiteSpace(buyer.TaxLiabilityCode))
         {
-            customer["taxCode"] = new JsonObject { ["id"] = buyer.TaxLiabilityCode };
+            customer["taxCode"] = new JObject { ["id"] = buyer.TaxLiabilityCode };
         }
 
         if (!string.IsNullOrWhiteSpace(buyer.Email))
@@ -476,7 +476,7 @@ public static class AlanubeMapper
 
         if (buyer.Address is { } address)
         {
-            customer["address"] = new JsonObject
+            customer["address"] = new JObject
             {
                 ["address"] = address.Street,
                 ["city"] = address.CityCode,
@@ -488,17 +488,17 @@ public static class AlanubeMapper
         return customer;
     }
 
-    private static JsonObject ItemOf(DocumentLine line, short digits, bool pointOfSale)
+    private static JObject ItemOf(DocumentLine line, short digits, bool pointOfSale)
     {
         var taxes = line.Taxes ?? [];
         var withholdings = line.Withholdings ?? [];
         var taxAmount = taxes.Sum(x => x.Amount);
 
-        var item = new JsonObject();
+        var item = new JObject();
 
         if (pointOfSale)
         {
-            item["sellersItemIdentification"] = new JsonObject { ["id"] = line.Code };
+            item["sellersItemIdentification"] = new JObject { ["id"] = line.Code };
         }
         else
         {
@@ -519,17 +519,17 @@ public static class AlanubeMapper
         item["subtotal"] = Major(line.Amount, digits);
         item["taxAmount"] = Major(taxAmount, digits);
         item["total"] = Major(line.Amount + taxAmount, digits);
-        item["taxes"] = new JsonArray([.. taxes.Select(x => (JsonNode)TaxOf(x, digits))]);
+        item["taxes"] = new JArray(taxes.Select(x => TaxOf(x, digits)));
 
         if (withholdings.Count > 0)
         {
-            item["withholdings"] = new JsonArray([.. withholdings.Select(x => (JsonNode)TaxOf(x, digits))]);
+            item["withholdings"] = new JArray(withholdings.Select(x => TaxOf(x, digits)));
         }
 
         return item;
     }
 
-    private static JsonObject TaxOf(LineTax tax, short digits) => new()
+    private static JObject TaxOf(LineTax tax, short digits) => new()
     {
         ["taxCode"] = tax.Code,
         ["taxPercentage"] = Percentage(tax.RateBasisPoints),
@@ -537,14 +537,14 @@ public static class AlanubeMapper
         ["taxableAmount"] = Major(tax.BaseAmount, digits)
     };
 
-    private static JsonObject TotalsOf(DocumentContent content, short digits, bool pointOfSale)
+    private static JObject TotalsOf(DocumentContent content, short digits, bool pointOfSale)
     {
         var gross = content.Lines.Sum(x => x.Amount);
         // The base once per line: a line with two taxes on the same base does not count it twice.
         var taxable = content.Lines.Sum(x => (x.Taxes ?? []).Select(t => t.BaseAmount).DefaultIfEmpty(0).Max());
         var taxes = content.Totals.TaxAmount;
 
-        var totals = new JsonObject
+        var totals = new JObject
         {
             ["grossTotal"] = Major(gross, digits),
             ["taxableTotal"] = Major(taxable, digits),
@@ -567,7 +567,7 @@ public static class AlanubeMapper
     /// The register of a ticket as Alanube takes it: the six values the tax authority asks for, all of them texts. The
     /// place is its name; the address of the place has no field there.
     /// </summary>
-    private static JsonObject CashRegisterOf(PointOfSale register, DocumentTotals totals, short digits) => new()
+    private static JObject CashRegisterOf(PointOfSale register, DocumentTotals totals, short digits) => new()
     {
         ["plate"] = register.RegisterCode,
         ["location"] = register.LocationName,
@@ -577,10 +577,10 @@ public static class AlanubeMapper
         ["subtotal"] = Major(totals.Subtotal, digits).ToString(CultureInfo.InvariantCulture)
     };
 
-    private static JsonObject PaymentOf(ProviderDocument document, AlanubeOptions options)
+    private static JObject PaymentOf(ProviderDocument document, AlanubeOptions options)
     {
         var content = document.Content;
-        var payment = new JsonObject
+        var payment = new JObject
         {
             ["paymentForm"] = content.PaymentMeans.FormCode,
             ["paymentMethod"] = content.PaymentMeans.MethodCode
@@ -596,19 +596,19 @@ public static class AlanubeMapper
         return payment;
     }
 
-    private static JsonObject WebhooksOf(Uri url, string header, string secret)
+    private static JObject WebhooksOf(Uri url, string header, string secret)
     {
         // One hook per collection of documents that has an emission: each call is only a hint to look at the document.
-        var hooks = new JsonObject();
+        var hooks = new JObject();
 
         foreach (var collection in new[] { "invoices", "creditNotes", "debitNotes", "equivalentDocuments" })
         {
-            hooks[collection] = new JsonObject
+            hooks[collection] = new JObject
             {
-                ["emissionFinished"] = new JsonObject
+                ["emissionFinished"] = new JObject
                 {
                     ["url"] = url.ToString(),
-                    ["headers"] = new JsonObject { [header] = secret },
+                    ["headers"] = new JObject { [header] = secret },
                     ["status"] = "active"
                 }
             };
@@ -617,7 +617,7 @@ public static class AlanubeMapper
         return hooks;
     }
 
-    private static JsonNode? OrganizationTypeOf(string? code) => int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? JsonValue.Create(value) : null;
+    private static JValue OrganizationTypeOf(string? code) => int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? new JValue(value) : JValue.CreateNull();
 
     private static string IdentificationOf(string taxId) => (taxId ?? string.Empty).Split('-')[0];
 

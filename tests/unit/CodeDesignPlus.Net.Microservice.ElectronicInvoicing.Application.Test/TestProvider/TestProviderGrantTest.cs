@@ -127,7 +127,7 @@ public class TestProviderGrantTest
         var handler = new RegisterIssuerCommandHandler(issuers.Object, factory.Object, grants.Object, Mock.Of<IManagedFiscalProfileRepository>(), Fakes.Clock(), user.Object, options);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Register("Simulated"), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Register("Simulated"), CancellationToken.None));
 
         // Assert
         issuers.Verify(x => x.CreateIfAbsentAsync(It.IsAny<IssuerAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -159,7 +159,7 @@ public class TestProviderGrantTest
         var handler = new RegisterIssuerCommandHandler(issuers.Object, factory.Object, grants.Object, Mock.Of<IManagedFiscalProfileRepository>(), Fakes.Clock(), user.Object, options);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Register("Simulated"), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Register("Simulated"), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.TestProviderNotGranted.GetCode(), exception.Code);
@@ -174,7 +174,7 @@ public class TestProviderGrantTest
         var handler = new RegisterIssuerCommandHandler(issuers.Object, factory.Object, grants.Object, Mock.Of<IManagedFiscalProfileRepository>(), Fakes.Clock(), user.Object, options);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Register("Simulated") with { PlatformIssuer = true }, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Register("Simulated") with { PlatformIssuer = true }, CancellationToken.None));
 
         // Assert
         grants.Verify(x => x.FindAsync<TestProviderGrantAggregate>(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -193,7 +193,7 @@ public class TestProviderGrantTest
         var handler = new ChooseIssuerProviderCommandHandler(issuers.Object, factory.Object, grants.Object, pubsub.Object, availability, user.Object, options);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new ChooseIssuerProviderCommand("Simulated"), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new ChooseIssuerProviderCommand("Simulated"), CancellationToken.None));
 
         // Assert
         Assert.Equal((AppErrors.TestProviderNotGranted.GetCode(), "Other"), (exception.Code, issuer.Provider));
@@ -228,7 +228,7 @@ public class TestProviderGrantTest
         var handler = new EnableIssuerCommandHandler(issuers.Object, pubsub.Object, availability, user.Object, options);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new EnableIssuerCommand(IssuerEnvironment.Production), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new EnableIssuerCommand(IssuerEnvironment.Production), CancellationToken.None));
 
         // Assert
         Assert.Equal((DomainErrors.TestProviderCannotGoToProduction.GetCode(), IssuerEnvironment.Test, 0), (exception.Code, issuer.Environment, pubsub.Published().Count));
@@ -369,7 +369,7 @@ public class TestProviderGrantTest
         var handler = new GrantTestProviderCommandHandler(grants.Object, pubsub.Object, availability, user.Object, Fakes.Clock());
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new GrantTestProviderCommand(PlatformScope.Tenant), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new GrantTestProviderCommand(PlatformScope.Tenant), CancellationToken.None));
 
         // Assert
         Assert.Equal(DomainErrors.TestProviderNotForThePlatform.GetCode(), exception.Code);

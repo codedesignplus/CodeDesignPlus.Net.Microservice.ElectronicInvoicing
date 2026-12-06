@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using CodeDesignPlus.Net.Exceptions;
 using CodeDesignPlus.Net.Exceptions.Extensions;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Polly.CircuitBreaker;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Infrastructure.Services.Alanube;
@@ -25,7 +25,7 @@ public sealed record AlanubeAnswer(HttpStatusCode Status, string Body)
     /// The body as JSON.
     /// </summary>
     /// <returns>The body, or null when it is empty or not JSON.</returns>
-    public JsonNode? Json()
+    public JToken? Json()
     {
         if (string.IsNullOrWhiteSpace(Body))
         {
@@ -34,7 +34,7 @@ public sealed record AlanubeAnswer(HttpStatusCode Status, string Body)
 
         try
         {
-            return JsonNode.Parse(Body);
+            return AlanubeJson.Parse(Body);
         }
         catch (JsonException)
         {
@@ -46,7 +46,7 @@ public sealed record AlanubeAnswer(HttpStatusCode Status, string Body)
     /// The body as a JSON object.
     /// </summary>
     /// <returns>The body, or null when it is not an object.</returns>
-    public JsonObject? AsObject() => Json() as JsonObject;
+    public JObject? AsObject() => Json() as JObject;
 
     /// <summary>
     /// The errors of the body (<c>{"errors":[{"code","message"}]}</c> or the bare array), as they came.
@@ -55,19 +55,19 @@ public sealed record AlanubeAnswer(HttpStatusCode Status, string Body)
     public IReadOnlyList<(string Code, string Message)> Errors()
     {
         var root = Json();
-        var list = root is JsonArray array ? array : (root as JsonObject)?["errors"] as JsonArray;
+        var list = root is JArray array ? array : (root as JObject)?["errors"] as JArray;
 
         if (list is null)
         {
-            var message = TextOf((root as JsonObject)?["message"]);
+            var message = TextOf((root as JObject)?["message"]);
 
             return string.IsNullOrWhiteSpace(message) ? [] : [(string.Empty, message)];
         }
 
-        return [.. list.OfType<JsonObject>().Select(x => (TextOf(x["code"]), TextOf(x["message"])))];
+        return [.. list.OfType<JObject>().Select(x => (TextOf(x["code"]), TextOf(x["message"])))];
     }
 
-    private static string TextOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : node?.ToJsonString() ?? string.Empty;
+    private static string TextOf(JToken? node) => node is JValue { Type: JTokenType.String } value ? (string)value! : AlanubeJson.Raw(node) ?? string.Empty;
 }
 
 /// <summary>

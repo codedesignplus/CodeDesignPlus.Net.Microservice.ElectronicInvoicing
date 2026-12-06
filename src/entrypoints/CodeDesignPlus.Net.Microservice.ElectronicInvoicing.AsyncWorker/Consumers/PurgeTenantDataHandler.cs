@@ -43,11 +43,12 @@ public class PurgeTenantDataHandler(IElectronicDocumentRepository repository, IL
         var ranges = await repository.DeleteByTenantAsync<NumberingRangeAggregate>(tenant, token);
         var quotas = await repository.DeleteByTenantAsync<DocumentQuotaAggregate>(tenant, token);
         var usages = await repository.DeleteByTenantAsync<ProviderPlanUsageAggregate>(tenant, token);
+        var plans = await repository.DeleteByTenantAsync<ProviderPlanAggregate>(tenant, token);
         var issuers = await repository.DeleteByTenantAsync<IssuerAggregate>(tenant, token);
         var grants = await repository.DeleteByTenantAsync<TestProviderGrantAggregate>(tenant, token);
         var simulated = await repository.DeleteByTenantAsync<SimulatedProviderDocument>(tenant, token);
         var profiles = await repository.DeleteByTenantAsync<ManagedFiscalProfileAggregate>(tenant, token);
 
-        logger.LogInformation("Tenant {TenantId} purged: {Documents} electronic documents, {Ranges} numbering ranges, {Quotas} quotas, {Usages} plan usages, {Issuers} issuers, {Grants} test provider permissions, {Simulated} documents of the simulated provider and {Profiles} managed fiscal data deleted", tenant, documents, ranges, quotas, usages, issuers, grants, simulated, profiles);
+        logger.LogInformation("Tenant {TenantId} purged: {Documents} electronic documents, {Ranges} numbering ranges, {Quotas} quotas, {Usages} plan usages, {Plans} provider plans, {Issuers} issuers, {Grants} test provider permissions, {Simulated} documents of the simulated provider and {Profiles} managed fiscal data deleted", tenant, documents, ranges, quotas, usages, plans, issuers, grants, simulated, profiles);
     }
 }

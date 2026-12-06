@@ -22,7 +22,7 @@ public class GetElectronicDocumentByIdQueryHandlerTest
     public async Task Handle_DocumentOfAnotherTenant_ThrowsElectronicDocumentNotFound()
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new GetElectronicDocumentByIdQuery(Guid.NewGuid()), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new GetElectronicDocumentByIdQuery(Guid.NewGuid()), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.ElectronicDocumentNotFound.GetCode(), exception.Code);

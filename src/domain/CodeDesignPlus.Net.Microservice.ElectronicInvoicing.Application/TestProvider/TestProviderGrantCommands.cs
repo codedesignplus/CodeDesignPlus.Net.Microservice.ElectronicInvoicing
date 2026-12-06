@@ -8,7 +8,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.TestPr
 /// Lets a tenant issue with a test provider: an adapter that never reaches a tax authority.
 /// </summary>
 /// <param name="Tenant">The tenant that is allowed.</param>
-public record GrantTestProviderCommand(Guid Tenant) : IRequest;
+public record GrantTestProviderCommand(Guid Tenant) : ICommand;
 
 /// <summary>
 /// Validates <see cref="GrantTestProviderCommand"/>.
@@ -36,14 +36,14 @@ public class GrantTestProviderValidator : AbstractValidator<GrantTestProviderCom
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user, who signs the permission.</param>
 /// <param name="clock">The clock.</param>
-public class GrantTestProviderCommandHandler(ITestProviderGrantRepository grants, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IClock clock) : IRequestHandler<GrantTestProviderCommand>
+public class GrantTestProviderCommandHandler(ITestProviderGrantRepository grants, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IClock clock) : ICommandHandler<GrantTestProviderCommand>
 {
     /// <summary>
     /// Grants the permission and announces it.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task Handle(GrantTestProviderCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(GrantTestProviderCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -74,6 +74,8 @@ public class GrantTestProviderCommandHandler(ITestProviderGrantRepository grants
             cancellationToken);
 
         await TestProviderGrantWrites.PublishAsync(saved, pubsub, availability, cancellationToken);
+
+        return Unit.Value;
     }
 }
 
@@ -81,7 +83,7 @@ public class GrantTestProviderCommandHandler(ITestProviderGrantRepository grants
 /// Takes from a tenant the permission to issue with a test provider: its issuer stops issuing with one.
 /// </summary>
 /// <param name="Tenant">The tenant that loses it.</param>
-public record RevokeTestProviderCommand(Guid Tenant) : IRequest;
+public record RevokeTestProviderCommand(Guid Tenant) : ICommand;
 
 /// <summary>
 /// Validates <see cref="RevokeTestProviderCommand"/>.
@@ -109,14 +111,14 @@ public class RevokeTestProviderValidator : AbstractValidator<RevokeTestProviderC
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="user">The context of the user, who signs the revocation.</param>
 /// <param name="clock">The clock.</param>
-public class RevokeTestProviderCommandHandler(ITestProviderGrantRepository grants, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IClock clock) : IRequestHandler<RevokeTestProviderCommand>
+public class RevokeTestProviderCommandHandler(ITestProviderGrantRepository grants, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IUserContext user, IClock clock) : ICommandHandler<RevokeTestProviderCommand>
 {
     /// <summary>
     /// Revokes the permission and announces it.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task Handle(RevokeTestProviderCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(RevokeTestProviderCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -124,7 +126,7 @@ public class RevokeTestProviderCommandHandler(ITestProviderGrantRepository grant
 
         if (!await grants.ExistsAsync<TestProviderGrantAggregate>(id, cancellationToken))
         {
-            return;
+            return Unit.Value;
         }
 
         var now = clock.GetCurrentInstant();
@@ -149,6 +151,8 @@ public class RevokeTestProviderCommandHandler(ITestProviderGrantRepository grant
             cancellationToken);
 
         await TestProviderGrantWrites.PublishAsync(saved, pubsub, availability, cancellationToken);
+
+        return Unit.Value;
     }
 }
 
@@ -156,14 +160,14 @@ public class RevokeTestProviderCommandHandler(ITestProviderGrantRepository grant
 /// The permission of a tenant to issue with a test provider, as it stands now.
 /// </summary>
 /// <param name="Tenant">The tenant.</param>
-public record GetTestProviderGrantQuery(Guid Tenant) : IRequest<TestProviderGrantDto>;
+public record GetTestProviderGrantQuery(Guid Tenant) : IQuery<TestProviderGrantDto>;
 
 /// <summary>
 /// Handles <see cref="GetTestProviderGrantQuery"/>.
 /// </summary>
 /// <param name="grants">The repository of the permissions.</param>
 /// <param name="options">The options of the service, which list the test providers.</param>
-public class GetTestProviderGrantQueryHandler(ITestProviderGrantRepository grants, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<GetTestProviderGrantQuery, TestProviderGrantDto>
+public class GetTestProviderGrantQueryHandler(ITestProviderGrantRepository grants, IOptions<ElectronicInvoicingOptions> options) : IQueryHandler<GetTestProviderGrantQuery, TestProviderGrantDto>
 {
     /// <summary>
     /// Reads the permission.
@@ -171,7 +175,7 @@ public class GetTestProviderGrantQueryHandler(ITestProviderGrantRepository grant
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The permission; not granted when the tenant never had one.</returns>
-    public async Task<TestProviderGrantDto> Handle(GetTestProviderGrantQuery request, CancellationToken cancellationToken)
+    public async ValueTask<TestProviderGrantDto> Handle(GetTestProviderGrantQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
         DomainGuard.GuidIsEmpty(request.Tenant, DomainErrors.TenantIsRequired);
@@ -188,28 +192,33 @@ public class GetTestProviderGrantQueryHandler(ITestProviderGrantRepository grant
 public class TestProviderGrantDto : IDtoBase
 {
     /// <summary>
-    /// The id of the permission, derived from the tenant.
+    /// The identifier of the permission.
     /// </summary>
+    /// <example>5a2d8f61-9e3c-4b7a-8d1e-0c6f4b2a9e35</example>
     public required Guid Id { get; set; }
 
     /// <summary>
     /// The tenant.
     /// </summary>
+    /// <example>b1e4c2d8-7a3f-4e19-8c6d-5f2a9e0b3c71</example>
     public Guid Tenant { get; set; }
 
     /// <summary>
     /// Whether the tenant may issue with a test provider now.
     /// </summary>
+    /// <example>true</example>
     public bool Granted { get; set; }
 
     /// <summary>
     /// Who granted it last; null when it never was.
     /// </summary>
+    /// <example>4c9e1f27-8b3a-4d6e-a2f5-7e0c3b9d1a48</example>
     public Guid? GrantedBy { get; set; }
 
     /// <summary>
     /// When it was granted last; null when it never was.
     /// </summary>
+    /// <example>2026-11-10T13:20:00Z</example>
     public Instant? GrantedAt { get; set; }
 
     /// <summary>
@@ -223,8 +232,9 @@ public class TestProviderGrantDto : IDtoBase
     public Instant? RevokedAt { get; set; }
 
     /// <summary>
-    /// The codes of the test providers of this deployment: what the permission lets the issuer of the tenant choose.
+    /// The codes of the test providers the permission lets the issuer of the tenant choose.
     /// </summary>
+    /// <example>["Simulated"]</example>
     public List<string> TestProviders { get; set; } = [];
 
     /// <summary>

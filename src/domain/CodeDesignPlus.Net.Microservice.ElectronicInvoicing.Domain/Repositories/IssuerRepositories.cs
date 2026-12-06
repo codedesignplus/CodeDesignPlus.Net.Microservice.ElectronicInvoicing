@@ -85,6 +85,27 @@ public interface IProviderPlanUsageRepository : IRepositoryBase
 }
 
 /// <summary>
+/// The plans contracted with the providers, one per provider.
+/// </summary>
+public interface IProviderPlanRepository : IRepositoryBase
+{
+    /// <summary>
+    /// Saves a new plan unless its provider already has one.
+    /// </summary>
+    /// <param name="plan">The plan to save.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>false</c> when the provider already had a plan.</returns>
+    Task<bool> CreateIfAbsentAsync(ProviderPlanAggregate plan, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Every registered plan, by provider.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The plans, ordered by provider.</returns>
+    Task<List<ProviderPlanAggregate>> FindAllAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// The fiscal data managed from outside the issuers, one history per tenant.
 /// </summary>
 public interface IManagedFiscalProfileRepository : IRepositoryBase

@@ -8,23 +8,27 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Electr
 public class ElectronicDocumentDto : IDtoBase
 {
     /// <summary>
-    /// Id of the document, the one the caller derived from its source.
+    /// The identifier of the electronic document, the one the process that issued it gave.
     /// </summary>
+    /// <example>d7a3e5c1-2f4b-4e8a-9c6d-1b0f3e7a5c92</example>
     public required Guid Id { get; set; }
 
     /// <summary>
-    /// Tenant that issues the document. For the platform's issuer it is the tenant reserved for it (see <c>PlatformScope</c>).
+    /// The tenant that issues the document. The documents of the platform carry the tenant reserved for the platform.
     /// </summary>
+    /// <example>b1e4c2d8-7a3f-4e19-8c6d-5f2a9e0b3c71</example>
     public Guid Tenant { get; set; }
 
     /// <summary>
     /// Whether it belongs to the platform's issuer and not to a tenant.
     /// </summary>
+    /// <example>false</example>
     public bool PlatformIssuer { get; set; }
 
     /// <summary>
-    /// The id of the issuer.
+    /// The identifier of the issuer.
     /// </summary>
+    /// <example>6f1c2a40-3b7e-4d1a-9c55-2e8b7d4f9a10</example>
     public Guid IssuerId { get; set; }
 
     /// <summary>
@@ -33,8 +37,9 @@ public class ElectronicDocumentDto : IDtoBase
     public ElectronicDocumentType Type { get; set; }
 
     /// <summary>
-    /// The caller's opaque reference.
+    /// The reference the process that issued it gave, such as the number of the sale or the collection.
     /// </summary>
+    /// <example>FAC-2026-000187</example>
     public string Reference { get; set; } = null!;
 
     /// <summary>
@@ -45,27 +50,32 @@ public class ElectronicDocumentDto : IDtoBase
     /// <summary>
     /// The prefix of the number, once it has one.
     /// </summary>
+    /// <example>FEAL</example>
     public string? Prefix { get; set; }
 
     /// <summary>
     /// The consecutive of the number, once it has one.
     /// </summary>
+    /// <example>187</example>
     [NotMoney]
     public long? Consecutive { get; set; }
 
     /// <summary>
-    /// The CUFE (CUDE in notes), once validated.
+    /// The CUFE (the CUDE in the notes and the point of sale), once the tax authority validates the document.
     /// </summary>
+    /// <example>a4f7b9c2e1d3f5a7b9c1e3d5f7a9b1c3e5d7f9a1b3c5e7d9f1a3b5c7e9d1f3a5b7c9e1d3f5a7b9c1e3d5f7a9b1c3e5d7</example>
     public string? Cufe { get; set; }
 
     /// <summary>
     /// The issue date the provider put on the document.
     /// </summary>
+    /// <example>2026-11-20</example>
     public LocalDate? IssueDate { get; set; }
 
     /// <summary>
     /// When the tax authority validated it.
     /// </summary>
+    /// <example>2026-11-20T15:32:10Z</example>
     public Instant? ValidatedAt { get; set; }
 
     /// <summary>
@@ -74,43 +84,48 @@ public class ElectronicDocumentDto : IDtoBase
     public DocumentRejection? Rejection { get; set; }
 
     /// <summary>
-    /// The signed XML in ms-filestorage.
+    /// The signed XML, as a reference to the file storage.
     /// </summary>
     public StoredFile? Xml { get; set; }
 
     /// <summary>
-    /// The attached document of the tax authority in ms-filestorage.
+    /// The attached document with the answer of the tax authority, as a reference to the file storage.
     /// </summary>
     public StoredFile? AttachedDocument { get; set; }
 
     /// <summary>
-    /// The graphic representation in ms-filestorage.
+    /// The graphic representation (the PDF), as a reference to the file storage.
     /// </summary>
     public StoredFile? Pdf { get; set; }
 
     /// <summary>
     /// Whether the tax authority is not answering and the provider keeps it in contingency.
     /// </summary>
+    /// <example>false</example>
     public bool Contingency { get; set; }
 
     /// <summary>
     /// The last status the provider gave, as it came.
     /// </summary>
+    /// <example>SENT/ACCEPTED</example>
     public string? ProviderStatus { get; set; }
 
     /// <summary>
     /// How many sends or checks it took.
     /// </summary>
+    /// <example>1</example>
     public int Attempts { get; set; }
 
     /// <summary>
     /// When it is looked at again.
     /// </summary>
+    /// <example>2026-11-20T15:37:10Z</example>
     public Instant? NextCheckAt { get; set; }
 
     /// <summary>
     /// What happened the last time it was looked at.
     /// </summary>
+    /// <example>files-stored</example>
     public string? LastCheckOutcome { get; set; }
 
     /// <summary>
@@ -121,6 +136,7 @@ public class ElectronicDocumentDto : IDtoBase
     /// <summary>
     /// Whether it is validated and its files are still being asked for, because its XML is not kept yet.
     /// </summary>
+    /// <example>false</example>
     public bool FilesPending { get; set; }
 
     /// <summary>
@@ -141,6 +157,7 @@ public class ElectronicDocumentDto : IDtoBase
     /// <summary>
     /// When the document was created.
     /// </summary>
+    /// <example>2026-11-20T15:31:58Z</example>
     public Instant CreatedAt { get; set; }
 
     /// <summary>
@@ -185,12 +202,13 @@ public class ElectronicDocumentDto : IDtoBase
 }
 
 /// <summary>
-/// The answer to an issue: the document waits to be sent and its result arrives by event.
+/// An electronic document as it stands after it is issued or retried. The answer of the tax authority arrives later:
+/// read the document to follow it.
 /// </summary>
-/// <param name="Id">The id of the document.</param>
+/// <param name="Id">The identifier of the electronic document.</param>
 /// <param name="Status">Its status.</param>
-/// <param name="Prefix">The prefix of its number, when it already has one.</param>
-/// <param name="Consecutive">The consecutive of its number, when it already has one.</param>
+/// <param name="Prefix">The prefix of its number, when it already has one, such as <c>FEAL</c>.</param>
+/// <param name="Consecutive">The consecutive of its number, when it already has one, such as <c>187</c>.</param>
 public sealed record IssuedDocumentDto(Guid Id, ElectronicDocumentStatus Status, string? Prefix, long? Consecutive)
 {
     /// <summary>

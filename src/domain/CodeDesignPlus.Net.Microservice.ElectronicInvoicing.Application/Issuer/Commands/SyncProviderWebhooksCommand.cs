@@ -8,7 +8,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer
 /// Registers the webhooks of this service in every issuer already created in a provider that does not have them as the
 /// configuration has them now.
 /// </summary>
-public record SyncProviderWebhooksCommand : IRequest<int>;
+public record SyncProviderWebhooksCommand : ICommand<int>;
 
 /// <summary>
 /// Handles <see cref="SyncProviderWebhooksCommand"/>.
@@ -29,7 +29,7 @@ public record SyncProviderWebhooksCommand : IRequest<int>;
 /// <param name="providers">The adapters of the providers.</param>
 /// <param name="options">The options of the service: the system user signs the change.</param>
 /// <param name="logger">The logger.</param>
-public class SyncProviderWebhooksCommandHandler(IIssuerRepository issuers, IEnumerable<IElectronicInvoiceProvider> providers, IOptions<ElectronicInvoicingOptions> options, ILogger<SyncProviderWebhooksCommandHandler> logger) : IRequestHandler<SyncProviderWebhooksCommand, int>
+public class SyncProviderWebhooksCommandHandler(IIssuerRepository issuers, IEnumerable<IElectronicInvoiceProvider> providers, IOptions<ElectronicInvoicingOptions> options, ILogger<SyncProviderWebhooksCommandHandler> logger) : ICommandHandler<SyncProviderWebhooksCommand, int>
 {
     /// <summary>
     /// Runs the round.
@@ -38,7 +38,7 @@ public class SyncProviderWebhooksCommandHandler(IIssuerRepository issuers, IEnum
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How many issuers got their webhooks.</returns>
     /// <exception cref="InvalidOperationException">Thrown at the end when any issuer failed.</exception>
-    public async Task<int> Handle(SyncProviderWebhooksCommand request, CancellationToken cancellationToken)
+    public async ValueTask<int> Handle(SyncProviderWebhooksCommand request, CancellationToken cancellationToken)
     {
         var registered = 0;
         var failed = 0;

@@ -3,11 +3,11 @@ using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using CodeDesignPlus.Net.Exceptions;
 using CodeDesignPlus.Net.Exceptions.Extensions;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Providers;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Infrastructure.Services.Alanube;
 
@@ -94,7 +94,7 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
             return new ProviderSubmission(null, new ProviderDocumentState(ProviderDocumentStatus.Rejected, null, null, document.Number, null, problems, RejectionOrigin.Provider, null));
         }
 
-        var body = AlanubeMapper.ToRequest(issuer, document, options.Value).ToJsonString();
+        var body = AlanubeJson.Write(AlanubeMapper.ToRequest(issuer, document, options.Value));
         var key = AlanubeMapper.IdempotencyKeyOf(document.DocumentId, document.Revision, body);
 
         var answer = await client.SendAsync(HttpMethod.Post, AlanubePaths.CreateOf(document.Type), body, Token(), key, cancellationToken);
@@ -196,7 +196,7 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
             return new ProvisionedIssuer(existing.Value.Id, existing.Value.GovernmentStatus);
         }
 
-        var body = AlanubeMapper.CompanyRequestOf(issuer, options.Value).ToJsonString();
+        var body = AlanubeJson.Write(AlanubeMapper.CompanyRequestOf(issuer, options.Value));
         var answer = await client.SendAsync(HttpMethod.Post, AlanubePaths.Companies, body, token, null, cancellationToken);
         var created = answer.IsSuccess ? CompanyFrom(answer.Json(), null) : null;
 
@@ -219,7 +219,7 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
     {
         ArgumentNullException.ThrowIfNull(issuer);
 
-        var body = AlanubeMapper.CompanyUpdateOf(issuer, options.Value).ToJsonString();
+        var body = AlanubeJson.Write(AlanubeMapper.CompanyUpdateOf(issuer, options.Value));
         var answer = await client.SendAsync(HttpMethod.Patch, $"{AlanubePaths.Companies}/{Uri.EscapeDataString(CompanyIdOf(issuer))}", body, Token(), null, cancellationToken);
 
         if (!answer.IsSuccess)
@@ -238,12 +238,12 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
         // Only in production: the sandbox answers AEP9006, and an issuer not enabled yet answers AEP9009.
         var answer = await client.SendAsync(HttpMethod.Get, $"resolutions/{Uri.EscapeDataString(issuer.TaxId.Split('-')[0])}", null, Token(), null, cancellationToken);
 
-        if (!answer.IsSuccess || answer.AsObject()?["resolutions"] is not JsonArray resolutions)
+        if (!answer.IsSuccess || answer.AsObject()?["resolutions"] is not JArray resolutions)
         {
             return [];
         }
 
-        return [.. resolutions.OfType<JsonObject>().Select(RangeOf).Where(x => x is not null).Select(x => x!)];
+        return [.. resolutions.OfType<JObject>().Select(RangeOf).Where(x => x is not null).Select(x => x!)];
     }
 
     /// <inheritdoc/>
@@ -253,17 +253,17 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
 
         var kind = AlanubeMapper.TestSetTypeOf(type) ?? throw new CodeDesignPlusException(Layer.Infrastructure, Errors.TestSetTypeNotSupported.GetCode(), Errors.TestSetTypeNotSupported.GetMessage());
 
-        var body = new JsonObject
+        var body = new JObject
         {
             ["type"] = kind,
             ["governmentId"] = testSetId,
-            ["company"] = new JsonObject { ["id"] = CompanyIdOf(issuer) }
+            ["company"] = new JObject { ["id"] = CompanyIdOf(issuer) }
         };
 
-        var answer = await client.SendAsync(HttpMethod.Post, AlanubePaths.TestSets, body.ToJsonString(), Token(), null, cancellationToken);
+        var answer = await client.SendAsync(HttpMethod.Post, AlanubePaths.TestSets, AlanubeJson.Write(body), Token(), null, cancellationToken);
 
         // A set already approved is refused (AEP4007) with the approved one in the answer: the issuer is enabled already.
-        if (!answer.IsSuccess && answer.AsObject()?["approvedTestSet"]?["status"] is JsonValue approved && approved.TryGetValue<string>(out var approvedStatus) && string.Equals(approvedStatus, TestSetAccepted, StringComparison.OrdinalIgnoreCase))
+        if (!answer.IsSuccess && AlanubeJson.Text(answer.AsObject()?["approvedTestSet"]?["status"]) is { } approvedStatus && string.Equals(approvedStatus, TestSetAccepted, StringComparison.OrdinalIgnoreCase))
         {
             return new ProviderTestSet(ProviderDocumentStatus.Accepted, approvedStatus);
         }
@@ -277,9 +277,9 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
             return new ProviderTestSet(ProviderDocumentStatus.Rejected, string.Join(',', new[] { ((int)answer.Status).ToString(CultureInfo.InvariantCulture) }.Concat(codes)));
         }
 
-        var status = (answer.AsObject()?["testSets"] as JsonArray ?? []).OfType<JsonObject>()
-            .Where(x => string.Equals(x["type"]?.GetValue<string>(), kind, StringComparison.OrdinalIgnoreCase))
-            .Select(x => x["status"]?.GetValue<string>())
+        var status = (answer.AsObject()?["testSets"] as JArray ?? []).OfType<JObject>()
+            .Where(x => string.Equals(AlanubeJson.Text(x["type"]), kind, StringComparison.OrdinalIgnoreCase))
+            .Select(x => AlanubeJson.Text(x["status"]))
             .FirstOrDefault();
 
         if (string.Equals(status, TestSetAccepted, StringComparison.OrdinalIgnoreCase))
@@ -323,20 +323,20 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
     {
         try
         {
-            if (JsonNode.Parse(body ?? string.Empty) is not JsonObject root)
+            if (AlanubeJson.Parse(body ?? string.Empty) is not JObject root)
             {
                 return Task.FromResult<ProviderDocumentEvent?>(null);
             }
 
-            var document = root.Where(x => x.Key != "company" && x.Value is JsonObject inner && inner["id"] is not null).Select(x => (JsonObject)x.Value!).FirstOrDefault();
-            var id = document?["id"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+            var document = root.Properties().Where(x => x.Name != "company" && x.Value is JObject inner && AlanubeJson.Has(inner["id"])).Select(x => (JObject)x.Value).FirstOrDefault();
+            var id = document?["id"] is JValue { Type: JTokenType.String } value ? (string?)value : null;
 
             if (string.IsNullOrWhiteSpace(id))
             {
                 return Task.FromResult<ProviderDocumentEvent?>(null);
             }
 
-            var status = document!["legalStatus"] is JsonValue legal && legal.TryGetValue<string>(out var legalText) ? legalText : document["status"]?.ToString();
+            var status = document!["legalStatus"] is JValue { Type: JTokenType.String } legal ? (string?)legal : AlanubeJson.Text(document["status"]);
 
             return Task.FromResult<ProviderDocumentEvent?>(new ProviderDocumentEvent(id, status));
         }
@@ -351,7 +351,7 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
     /// The hash of the body that registers them, which carries the address, the header and the secret: it changes when any
     /// of them changes, and the secret cannot be read back from it.
     /// </remarks>
-    public string? WebhooksFingerprint => AlanubeMapper.WebhooksUpdateOf(options.Value) is { } body ? Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body.ToJsonString()))) : null;
+    public string? WebhooksFingerprint => AlanubeMapper.WebhooksUpdateOf(options.Value) is { } body ? Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(AlanubeJson.Write(body)))) : null;
 
     /// <inheritdoc/>
     /// <remarks>
@@ -379,7 +379,7 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
             return true;
         }
 
-        var answer = await client.SendAsync(HttpMethod.Patch, $"{AlanubePaths.Companies}/{Uri.EscapeDataString(companyId)}", body.ToJsonString(), token, null, cancellationToken);
+        var answer = await client.SendAsync(HttpMethod.Patch, $"{AlanubePaths.Companies}/{Uri.EscapeDataString(companyId)}", AlanubeJson.Write(body), token, null, cancellationToken);
 
         if (!answer.IsSuccess)
         {
@@ -499,37 +499,37 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
         return issuer.ProviderIssuerId;
     }
 
-    private static (string Id, string? GovernmentStatus)? CompanyFrom(JsonNode? root, string? identification)
+    private static (string Id, string? GovernmentStatus)? CompanyFrom(JToken? root, string? identification)
     {
-        var body = root as JsonObject;
-        IEnumerable<JsonObject> companies = body?["company"] is JsonObject single ? [single] : (body?["companies"] as JsonArray ?? []).OfType<JsonObject>();
+        var body = root as JObject;
+        IEnumerable<JObject> companies = body?["company"] is JObject single ? [single] : (body?["companies"] as JArray ?? []).OfType<JObject>();
 
         // The main company may share the tax id in the sandbox (the one of Alegra): the associated one wins.
         var company = companies
-            .Where(x => identification is null || string.Equals(x["identification"]?.ToString(), identification, StringComparison.Ordinal))
-            .OrderBy(x => string.Equals(x["type"]?.ToString(), "associated", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .Where(x => identification is null || string.Equals(AlanubeJson.Text(x["identification"]), identification, StringComparison.Ordinal))
+            .OrderBy(x => string.Equals(AlanubeJson.Text(x["type"]), "associated", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .FirstOrDefault();
 
-        var id = company?["id"]?.ToString();
+        var id = AlanubeJson.Text(company?["id"]);
 
-        return string.IsNullOrWhiteSpace(id) ? null : (id, company!["governmentStatus"]?.ToJsonString());
+        return string.IsNullOrWhiteSpace(id) ? null : (id, AlanubeJson.Raw(company!["governmentStatus"]));
     }
 
-    private static ProviderNumberingRange? RangeOf(JsonObject resolution)
+    private static ProviderNumberingRange? RangeOf(JObject resolution)
     {
-        var number = resolution["resolutionNumber"]?.ToString();
-        var from = DateOf(resolution["startDate"]?.ToString());
-        var until = DateOf(resolution["endDate"]?.ToString());
+        var number = AlanubeJson.Text(resolution["resolutionNumber"]);
+        var from = DateOf(AlanubeJson.Text(resolution["startDate"]));
+        var until = DateOf(AlanubeJson.Text(resolution["endDate"]));
 
         if (string.IsNullOrWhiteSpace(number) || from is null || until is null)
         {
             return null;
         }
 
-        return new ProviderNumberingRange(resolution["technicalKey"]?.ToString(), resolution["prefix"]?.ToString() ?? string.Empty, number, LongOf(resolution["minNumber"]), LongOf(resolution["maxNumber"]), from.Value, until.Value);
+        return new ProviderNumberingRange(AlanubeJson.Text(resolution["technicalKey"]), AlanubeJson.Text(resolution["prefix"]) ?? string.Empty, number, LongOf(resolution["minNumber"]), LongOf(resolution["maxNumber"]), from.Value, until.Value);
     }
 
-    private static long LongOf(JsonNode? node) => long.TryParse(node?.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0;
+    private static long LongOf(JToken? node) => long.TryParse(AlanubeJson.Text(node), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0;
 
     private static LocalDate? DateOf(string? value) => value is { Length: >= 10 } && DateOnly.TryParseExact(value[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? LocalDate.FromDateOnly(date) : null;
 

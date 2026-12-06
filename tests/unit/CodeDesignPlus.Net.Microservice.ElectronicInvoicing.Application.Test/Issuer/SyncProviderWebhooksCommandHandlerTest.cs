@@ -77,7 +77,7 @@ public class SyncProviderWebhooksCommandHandlerTest
         registrar.Setup(x => x.RegisterWebhooksAsync(It.Is<ProviderIssuer>(p => p.ProviderIssuerId == "refused-company"), It.IsAny<CancellationToken>())).ThrowsAsync(new CodeDesignPlusException(Layer.Infrastructure, "317", "refused"));
 
         // Act
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler().Handle(new SyncProviderWebhooksCommand(), CancellationToken.None));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Handler().Handle(new SyncProviderWebhooksCommand(), CancellationToken.None));
 
         // Assert
         Assert.Equal((null, Fingerprint), (refused.WebhooksFingerprint, other.WebhooksFingerprint));

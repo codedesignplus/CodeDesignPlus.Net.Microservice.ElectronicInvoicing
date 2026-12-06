@@ -13,7 +13,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer
 /// <param name="TimeZoneId">IANA time zone the days of the history are read in.</param>
 /// <param name="ManagedResponsibilities">Codes of the responsibilities the history decides.</param>
 /// <param name="Entries">The versions, each with the day it rules from.</param>
-public record SetManagedFiscalProfileCommand(Guid Tenant, string TimeZoneId, List<string> ManagedResponsibilities, List<ManagedFiscalProfileEntry> Entries) : IRequest;
+public record SetManagedFiscalProfileCommand(Guid Tenant, string TimeZoneId, List<string> ManagedResponsibilities, List<ManagedFiscalProfileEntry> Entries) : ICommand;
 
 /// <summary>
 /// Validates <see cref="SetManagedFiscalProfileCommand"/>.
@@ -43,14 +43,14 @@ public class SetManagedFiscalProfileValidator : AbstractValidator<SetManagedFisc
 /// <param name="follower">Aligns the issuer with the history.</param>
 /// <param name="options">The options of the service: the system user signs what it writes.</param>
 /// <param name="logger">The logger.</param>
-public class SetManagedFiscalProfileCommandHandler(IManagedFiscalProfileRepository profiles, IIssuerFiscalDataFollower follower, IOptions<ElectronicInvoicingOptions> options, ILogger<SetManagedFiscalProfileCommandHandler> logger) : IRequestHandler<SetManagedFiscalProfileCommand>
+public class SetManagedFiscalProfileCommandHandler(IManagedFiscalProfileRepository profiles, IIssuerFiscalDataFollower follower, IOptions<ElectronicInvoicingOptions> options, ILogger<SetManagedFiscalProfileCommandHandler> logger) : ICommandHandler<SetManagedFiscalProfileCommand>
 {
     /// <summary>
     /// Keeps the history and aligns the issuer.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task Handle(SetManagedFiscalProfileCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(SetManagedFiscalProfileCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
         ApplicationGuard.IsTrue(PlatformScope.Owns(request.Tenant), Errors.TenantIsReserved);
@@ -75,13 +75,15 @@ public class SetManagedFiscalProfileCommandHandler(IManagedFiscalProfileReposito
         {
             logger.LogWarning("The issuer of tenant {Tenant} was not aligned with its fiscal data now ({Code}); the round tries again.", request.Tenant, exception.Code);
         }
+
+        return Unit.Value;
     }
 }
 
 /// <summary>
 /// Aligns the issuer of the tenant of the user with the tax regime and the fiscal responsibilities it must follow, now.
 /// </summary>
-public record SyncIssuerFiscalProfileCommand : IRequest;
+public record SyncIssuerFiscalProfileCommand : ICommand;
 
 /// <summary>
 /// Handles <see cref="SyncIssuerFiscalProfileCommand"/>.
@@ -91,7 +93,7 @@ public record SyncIssuerFiscalProfileCommand : IRequest;
 /// <param name="follower">Aligns the issuer with the history.</param>
 /// <param name="clock">The clock.</param>
 /// <param name="user">The context of the user.</param>
-public class SyncIssuerFiscalProfileCommandHandler(IIssuerRepository issuers, IManagedFiscalProfileRepository profiles, IIssuerFiscalDataFollower follower, IClock clock, IUserContext user) : IRequestHandler<SyncIssuerFiscalProfileCommand>
+public class SyncIssuerFiscalProfileCommandHandler(IIssuerRepository issuers, IManagedFiscalProfileRepository profiles, IIssuerFiscalDataFollower follower, IClock clock, IUserContext user) : ICommandHandler<SyncIssuerFiscalProfileCommand>
 {
     /// <summary>
     /// Aligns the issuer.
@@ -99,7 +101,7 @@ public class SyncIssuerFiscalProfileCommandHandler(IIssuerRepository issuers, IM
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <exception cref="CodeDesignPlusException">Thrown with <c>202</c> without issuer, <c>229</c> when no version is in force for the tenant, or the refusal of the provider (for example <c>318</c>), which stays recorded on the issuer.</exception>
-    public async Task Handle(SyncIssuerFiscalProfileCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(SyncIssuerFiscalProfileCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -117,6 +119,8 @@ public class SyncIssuerFiscalProfileCommandHandler(IIssuerRepository issuers, IM
         {
             throw result.Rejection;
         }
+
+        return Unit.Value;
     }
 }
 
@@ -124,7 +128,7 @@ public class SyncIssuerFiscalProfileCommandHandler(IIssuerRepository issuers, IM
 /// Aligns every issuer with the version of its history in force today: the versions whose day came, and the issuers whose
 /// provider refused or did not answer before.
 /// </summary>
-public record ApplyManagedFiscalProfilesCommand : IRequest<int>;
+public record ApplyManagedFiscalProfilesCommand : ICommand<int>;
 
 /// <summary>
 /// Handles <see cref="ApplyManagedFiscalProfilesCommand"/>.
@@ -137,7 +141,7 @@ public record ApplyManagedFiscalProfilesCommand : IRequest<int>;
 /// <param name="follower">Aligns the issuer with the history.</param>
 /// <param name="options">The options of the service: the system user signs what it writes.</param>
 /// <param name="logger">The logger.</param>
-public class ApplyManagedFiscalProfilesCommandHandler(IManagedFiscalProfileRepository profiles, IIssuerFiscalDataFollower follower, IOptions<ElectronicInvoicingOptions> options, ILogger<ApplyManagedFiscalProfilesCommandHandler> logger) : IRequestHandler<ApplyManagedFiscalProfilesCommand, int>
+public class ApplyManagedFiscalProfilesCommandHandler(IManagedFiscalProfileRepository profiles, IIssuerFiscalDataFollower follower, IOptions<ElectronicInvoicingOptions> options, ILogger<ApplyManagedFiscalProfilesCommandHandler> logger) : ICommandHandler<ApplyManagedFiscalProfilesCommand, int>
 {
     /// <summary>
     /// Runs the round.
@@ -146,7 +150,7 @@ public class ApplyManagedFiscalProfilesCommandHandler(IManagedFiscalProfileRepos
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How many issuers took new data.</returns>
     /// <exception cref="InvalidOperationException">Thrown at the end when any issuer failed or its provider refused the data.</exception>
-    public async Task<int> Handle(ApplyManagedFiscalProfilesCommand request, CancellationToken cancellationToken)
+    public async ValueTask<int> Handle(ApplyManagedFiscalProfilesCommand request, CancellationToken cancellationToken)
     {
         var tenants = await profiles.FindTenantsAsync(cancellationToken);
         var applied = 0;

@@ -1,5 +1,3 @@
-using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Options;
-using Microsoft.Extensions.Options;
 using CodeDesignPlus.Net.Core.Abstractions.Attributes;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Quotas;
@@ -25,12 +23,13 @@ public sealed record ProviderPlanMonth(string Provider, LocalDate Month, Instant
 public interface IProviderPlanMeter
 {
     /// <summary>
-    /// Measures a month.
+    /// Measures a month of a plan.
     /// </summary>
+    /// <param name="plan">The plan of the provider.</param>
     /// <param name="month">Any day of the month.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How the month stands; null when the contract does not cover it.</returns>
-    Task<ProviderPlanMonth?> MeasureAsync(LocalDate month, CancellationToken cancellationToken);
+    Task<ProviderPlanMonth?> MeasureAsync(ProviderPlanAggregate plan, LocalDate month, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -45,13 +44,13 @@ public interface IProviderPlanMeter
 /// </remarks>
 /// <param name="documents">The repository of the documents.</param>
 /// <param name="issuers">The repository of the issuers.</param>
-/// <param name="options">The options of the service.</param>
-public sealed class ProviderPlanMeter(IElectronicDocumentRepository documents, IIssuerRepository issuers, IOptions<ElectronicInvoicingOptions> options) : IProviderPlanMeter
+public sealed class ProviderPlanMeter(IElectronicDocumentRepository documents, IIssuerRepository issuers) : IProviderPlanMeter
 {
     /// <inheritdoc/>
-    public async Task<ProviderPlanMonth?> MeasureAsync(LocalDate month, CancellationToken cancellationToken)
+    public async Task<ProviderPlanMonth?> MeasureAsync(ProviderPlanAggregate plan, LocalDate month, CancellationToken cancellationToken)
     {
-        var plan = options.Value.ProviderPlan;
+        ArgumentNullException.ThrowIfNull(plan);
+
         var first = new LocalDate(month.Year, month.Month, 1);
 
         if (plan.PeriodOf(first) is not { } period)

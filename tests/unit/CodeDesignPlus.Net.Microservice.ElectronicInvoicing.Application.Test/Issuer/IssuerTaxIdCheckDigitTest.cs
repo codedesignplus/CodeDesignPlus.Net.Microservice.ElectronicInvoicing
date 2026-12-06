@@ -1,5 +1,5 @@
 using System.IO;
-using System.Text.Json;
+using Newtonsoft.Json.Linq;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands.RegisterIssuer;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands.UpdateIssuer;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Test.Helpers;
@@ -49,7 +49,7 @@ public class IssuerTaxIdCheckDigitTest
     public async Task RegisterIssuer_TaxIdWithoutItsRightCheckDigit_IsRefusedAndNothingIsSaved(string taxId, string code)
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => RegisterHandler().Handle(Register(taxId), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await RegisterHandler().Handle(Register(taxId), CancellationToken.None));
 
         // Assert
         Assert.Equal(code, exception.Code);
@@ -61,7 +61,7 @@ public class IssuerTaxIdCheckDigitTest
     public async Task RegisterIssuer_PlatformIssuer_IsRefusedTheSame(string taxId, string code)
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => RegisterHandler().Handle(Register(taxId) with { PlatformIssuer = true }, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await RegisterHandler().Handle(Register(taxId) with { PlatformIssuer = true }, CancellationToken.None));
 
         // Assert
         Assert.Equal(code, exception.Code);
@@ -114,7 +114,7 @@ public class IssuerTaxIdCheckDigitTest
         issuers.Setup(x => x.FindAsync<IssuerAggregate>(IssuerAggregate.IdFor(TestData.Tenant), It.IsAny<CancellationToken>())).ReturnsAsync(issuer);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => UpdateHandler().Handle(Update(taxId), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await UpdateHandler().Handle(Update(taxId), CancellationToken.None));
 
         // Assert
         Assert.Equal(code, exception.Code);
@@ -131,7 +131,7 @@ public class IssuerTaxIdCheckDigitTest
         issuers.Setup(x => x.FindAsync<IssuerAggregate>(IssuerAggregate.IdFor(PlatformScope.Tenant), It.IsAny<CancellationToken>())).ReturnsAsync(issuer);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => UpdateHandler().Handle(Update(taxId) with { PlatformIssuer = true }, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await UpdateHandler().Handle(Update(taxId) with { PlatformIssuer = true }, CancellationToken.None));
 
         // Assert
         Assert.Equal(code, exception.Code);
@@ -191,14 +191,14 @@ public class IssuerTaxIdCheckDigitTest
 
         var path = Path.Combine(root.FullName, "src", "entrypoints", $"CodeDesignPlus.Net.Microservice.ElectronicInvoicing.{entrypoint}", "appsettings.json");
 
-        using var settings = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var settings = JObject.Parse(File.ReadAllText(path), new JsonLoadSettings { CommentHandling = CommentHandling.Ignore });
 
-        var section = settings.RootElement.GetProperty(ElectronicInvoicingOptions.Section);
+        var section = settings[ElectronicInvoicingOptions.Section]!;
 
         return new ElectronicInvoicingOptions
         {
-            CheckDigitDocumentTypes = [.. section.GetProperty(nameof(ElectronicInvoicingOptions.CheckDigitDocumentTypes)).EnumerateArray().Select(x => x.GetString()!)],
-            CheckDigitWeights = [.. section.GetProperty(nameof(ElectronicInvoicingOptions.CheckDigitWeights)).EnumerateArray().Select(x => x.GetInt32())]
+            CheckDigitDocumentTypes = [.. section[nameof(ElectronicInvoicingOptions.CheckDigitDocumentTypes)]!.Select(x => x.Value<string>()!)],
+            CheckDigitWeights = [.. section[nameof(ElectronicInvoicingOptions.CheckDigitWeights)]!.Select(x => x.Value<int>())]
         };
     }
 }

@@ -132,4 +132,50 @@ public class Errors : IErrorCodes
     /// The rejection of the fiscal data by the provider was recorded without its reason: a programming error.
     /// </summary>
     public static readonly Error FiscalDataRejectionReasonIsRequired = new("169");
+
+    /// <summary>
+    /// The plan of a provider includes no documents a month.
+    /// </summary>
+    public static readonly Error ProviderPlanDocumentsMustBePositive = new("170");
+
+    /// <summary>
+    /// The time zone of the calendar of the plan of a provider is not an IANA time zone.
+    /// </summary>
+    public static readonly Error ProviderPlanTimeZoneIsInvalid = new("171");
+
+    /// <summary>
+    /// The contract of the plan of a provider ends on or before the day it starts.
+    /// </summary>
+    public static readonly Error ProviderPlanEndsBeforeItStarts = new("172");
+
+    /// <summary>
+    /// The plan of a provider has no price for the documents over the included ones.
+    /// </summary>
+    public static readonly Error ProviderPlanWithoutOverageTiers = new("173");
+
+    /// <summary>
+    /// A tier of the plan of a provider has no price, a negative one, or one without a valid currency.
+    /// </summary>
+    public static readonly Error ProviderPlanTierPriceIsInvalid = new("174");
+
+    /// <summary>
+    /// The tiers of the plan of a provider are priced in more than one currency.
+    /// </summary>
+    public static readonly Error ProviderPlanTiersMixCurrencies = new("175");
+
+    /// <summary>
+    /// A tier of the plan of a provider does not end after the included documents and the previous tier, or a tier other
+    /// than the last one has no end.
+    /// </summary>
+    public static readonly Error ProviderPlanTierLimitIsInvalid = new("176");
+
+    /// <summary>
+    /// A threshold of the plan of a provider is not a percentage between 1 and 100.
+    /// </summary>
+    public static readonly Error ProviderPlanAlertPercentageIsInvalid = new("177");
+
+    /// <summary>
+    /// The days of notice before the end of the contract of a provider are negative.
+    /// </summary>
+    public static readonly Error ProviderPlanExpiryNoticeIsInvalid = new("178");
 }

@@ -140,6 +140,7 @@ public sealed class ProviderPlanThresholdReachedDomainEvent(
 /// <param name="used">Documents of that month.</param>
 /// <param name="documents">Documents the plan includes in a month.</param>
 /// <param name="validUntil">When the contract ends.</param>
+/// <param name="timeZone">IANA time zone of the calendar of the plan, in which the day of the end is written.</param>
 /// <param name="eventId">The id of the event.</param>
 /// <param name="occurredAt">When the event occurred.</param>
 /// <param name="metadata">The metadata of the event.</param>
@@ -150,6 +151,7 @@ public sealed class ProviderPlanExpiringDomainEvent(
     long used,
     long documents,
     Instant validUntil,
+    string timeZone,
     Guid? eventId = null,
     Instant? occurredAt = null,
     Dictionary<string, object>? metadata = null
@@ -174,4 +176,9 @@ public sealed class ProviderPlanExpiringDomainEvent(
     /// When the contract ends.
     /// </summary>
     public Instant ValidUntil { get; } = validUntil;
+
+    /// <summary>
+    /// IANA time zone of the calendar of the plan, in which the day of the end is written.
+    /// </summary>
+    public string TimeZone { get; } = timeZone;
 }

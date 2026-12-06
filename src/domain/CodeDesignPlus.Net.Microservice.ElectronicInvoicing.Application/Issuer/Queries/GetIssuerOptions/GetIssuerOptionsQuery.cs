@@ -10,7 +10,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer
 /// </summary>
 /// <param name="Country">ISO 3166-1 alpha-2 country; null for the only one of the routing.</param>
 /// <param name="PlatformIssuer">Whether it is asked for the platform's issuer instead of the one of the tenant of the user.</param>
-public record GetIssuerOptionsQuery(string? Country = null, bool PlatformIssuer = false) : IRequest<IssuerOptionsDto>;
+public record GetIssuerOptionsQuery(string? Country = null, bool PlatformIssuer = false) : IQuery<IssuerOptionsDto>;
 
 /// <summary>
 /// Handles <see cref="GetIssuerOptionsQuery"/>.
@@ -20,7 +20,7 @@ public record GetIssuerOptionsQuery(string? Country = null, bool PlatformIssuer 
 /// <param name="options">The options of the service.</param>
 /// <param name="profiles">The histories of fiscal data managed from outside the issuers.</param>
 /// <param name="clock">The clock.</param>
-public class GetIssuerOptionsQueryHandler(ITestProviderGrantRepository grants, IUserContext user, IOptions<ElectronicInvoicingOptions> options, IManagedFiscalProfileRepository profiles, IClock clock) : IRequestHandler<GetIssuerOptionsQuery, IssuerOptionsDto>
+public class GetIssuerOptionsQueryHandler(ITestProviderGrantRepository grants, IUserContext user, IOptions<ElectronicInvoicingOptions> options, IManagedFiscalProfileRepository profiles, IClock clock) : IQueryHandler<GetIssuerOptionsQuery, IssuerOptionsDto>
 {
     /// <summary>
     /// Reads the options of the form from the configuration.
@@ -29,7 +29,7 @@ public class GetIssuerOptionsQueryHandler(ITestProviderGrantRepository grants, I
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The lists, the version of the mandate and the providers.</returns>
     /// <exception cref="CodeDesignPlus.Net.Exceptions.CodeDesignPlusException">When no country is named and the routing has several (error 226), or the country has no electronic invoicing (error 227).</exception>
-    public async Task<IssuerOptionsDto> Handle(GetIssuerOptionsQuery request, CancellationToken cancellationToken)
+    public async ValueTask<IssuerOptionsDto> Handle(GetIssuerOptionsQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

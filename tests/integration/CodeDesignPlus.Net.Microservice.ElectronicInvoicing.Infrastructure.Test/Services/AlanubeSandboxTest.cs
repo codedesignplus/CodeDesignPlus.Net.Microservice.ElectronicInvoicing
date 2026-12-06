@@ -330,7 +330,7 @@ public class AlanubeSandboxTest
 
             var company = await client.SendAsync(HttpMethod.Get, $"companies/{CompanyId}", null, token, null, CancellationToken.None);
             var root = company.AsObject();
-            var data = root?["company"] as System.Text.Json.Nodes.JsonObject ?? root;
+            var data = root?["company"] as Newtonsoft.Json.Linq.JObject ?? root;
 
             // Assert
             Assert.Equal((true, "O-23"), (company.IsSuccess, data?["regimeCode"]?.ToString()));

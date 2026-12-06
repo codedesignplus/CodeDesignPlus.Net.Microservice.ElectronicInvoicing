@@ -49,7 +49,7 @@ public class IssuerCommandsTest
         var handler = new RegisterIssuerCommandHandler(issuers.Object, factory.Object, Mock.Of<ITestProviderGrantRepository>(), Mock.Of<IManagedFiscalProfileRepository>(), Fakes.Clock(), user.Object, Fakes.Options(Fakes.Options()));
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Register("Unknown"), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Register("Unknown"), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.ProviderNotSupported.GetCode(), exception.Code);

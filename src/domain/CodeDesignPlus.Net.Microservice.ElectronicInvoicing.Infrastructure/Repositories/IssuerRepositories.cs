@@ -123,6 +123,39 @@ public class ProviderPlanUsageRepository(IServiceProvider serviceProvider, IOpti
 }
 
 /// <summary>
+/// Mongo repository of the plans contracted with the providers.
+/// </summary>
+/// <param name="serviceProvider">The service provider.</param>
+/// <param name="mongoOptions">The Mongo options.</param>
+/// <param name="logger">The logger.</param>
+public class ProviderPlanRepository(IServiceProvider serviceProvider, IOptions<MongoOptions> mongoOptions, ILogger<ProviderPlanRepository> logger)
+    : RepositoryBase(serviceProvider, mongoOptions, logger), IProviderPlanRepository
+{
+    /// <inheritdoc/>
+    public async Task<bool> CreateIfAbsentAsync(ProviderPlanAggregate plan, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await CreateAsync(plan, cancellationToken);
+
+            return true;
+        }
+        catch (MongoWriteException exception) when (exception.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task<List<ProviderPlanAggregate>> FindAllAsync(CancellationToken cancellationToken)
+    {
+        var filter = Builders<ProviderPlanAggregate>.Filter.Eq(x => x.Tenant, PlatformScope.Tenant);
+
+        return GetCollection<ProviderPlanAggregate>().Find(filter).SortBy(x => x.Provider).ToListAsync(cancellationToken);
+    }
+}
+
+/// <summary>
 /// Mongo repository of the fiscal data managed from outside the issuers.
 /// </summary>
 /// <param name="serviceProvider">The service provider.</param>

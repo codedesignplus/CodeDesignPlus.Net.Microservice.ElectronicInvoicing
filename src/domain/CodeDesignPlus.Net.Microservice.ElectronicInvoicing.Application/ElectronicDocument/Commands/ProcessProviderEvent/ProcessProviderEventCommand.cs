@@ -11,7 +11,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Electr
 /// <param name="Provider">The code of the provider in the URL.</param>
 /// <param name="Body">The body, as it came.</param>
 /// <param name="Headers">The headers.</param>
-public record ProcessProviderEventCommand(string Provider, string Body, IReadOnlyDictionary<string, string> Headers) : IRequest<bool>;
+public record ProcessProviderEventCommand(string Provider, string Body, IReadOnlyDictionary<string, string> Headers) : ICommand<bool>;
 
 /// <summary>
 /// Handles <see cref="ProcessProviderEventCommand"/>.
@@ -27,7 +27,7 @@ public record ProcessProviderEventCommand(string Provider, string Body, IReadOnl
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
 /// <param name="logger">The logger.</param>
-public class ProcessProviderEventCommandHandler(IElectronicInvoiceProviderFactory factory, IElectronicDocumentRepository repository, IMediator mediator, IClock clock, IOptions<ElectronicInvoicingOptions> options, ILogger<ProcessProviderEventCommandHandler> logger) : IRequestHandler<ProcessProviderEventCommand, bool>
+public class ProcessProviderEventCommandHandler(IElectronicInvoiceProviderFactory factory, IElectronicDocumentRepository repository, IMediator mediator, IClock clock, IOptions<ElectronicInvoicingOptions> options, ILogger<ProcessProviderEventCommandHandler> logger) : ICommandHandler<ProcessProviderEventCommand, bool>
 {
     /// <summary>
     /// Brings forward the round of the document the call names.
@@ -35,7 +35,7 @@ public class ProcessProviderEventCommandHandler(IElectronicInvoiceProviderFactor
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether the call was trusted and named a known document.</returns>
-    public async Task<bool> Handle(ProcessProviderEventCommand request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(ProcessProviderEventCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

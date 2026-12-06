@@ -74,7 +74,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         var command = PosTicketCommand();
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(command, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(command, CancellationToken.None));
 
         // Assert
         quotas.Verify(x => x.ReserveAsync(It.IsAny<Guid>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<Instant>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -112,7 +112,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         contents.Setup(x => x.ResolveAsync(It.IsAny<IssuerAggregate>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<DocumentContentInput>(), It.IsAny<ProviderCapabilities>(), It.IsAny<CancellationToken>())).ReturnsAsync(TestData.PosTicketContent());
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Command(), CancellationToken.None));
 
         // Assert
         quotas.Verify(x => x.ReserveAsync(It.IsAny<Guid>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<Instant>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -131,7 +131,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         repository.Setup(x => x.FindAsync<ElectronicDocumentAggregate>(command.Id, It.IsAny<CancellationToken>())).ReturnsAsync(TestData.Document(command.Id, ElectronicDocumentType.PosTicket));
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(command, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(command, CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.DocumentIdReusedWithOtherContent.GetCode(), exception.Code);
@@ -199,7 +199,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         repository.Setup(x => x.FindAsync<ElectronicDocumentAggregate>(command.Id, It.IsAny<CancellationToken>())).ReturnsAsync(TestData.Document(command.Id));
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(command, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(command, CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.DocumentIdReusedWithOtherContent.GetCode(), exception.Code);
@@ -212,7 +212,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         contents.Setup(x => x.ResolveAsync(It.IsAny<IssuerAggregate>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<DocumentContentInput>(), It.IsAny<ProviderCapabilities>(), It.IsAny<CancellationToken>())).ReturnsAsync(TestData.InvoiceContent() with { PaymentMeans = new PaymentMeans("2", "10"), DueDate = new LocalDate(2026, 11, 3) });
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Command(), CancellationToken.None));
 
         // Assert
         repository.Verify(x => x.CreateIfAbsentAsync(It.IsAny<ElectronicDocumentAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -258,7 +258,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         issuers.Setup(x => x.FindAsync<IssuerAggregate>(issuer.Id, It.IsAny<CancellationToken>())).ReturnsAsync((IssuerAggregate)null!);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Command(), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.IssuerNotFound.GetCode(), exception.Code);
@@ -271,7 +271,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         issuers.Setup(x => x.FindAsync<IssuerAggregate>(issuer.Id, It.IsAny<CancellationToken>())).ReturnsAsync(TestData.RegisteredIssuer());
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Command(), CancellationToken.None));
 
         // Assert
         Assert.Equal(DomainErrors.MandateNotAccepted.GetCode(), exception.Code);
@@ -284,7 +284,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         var onlyByPermission = Handler(Fakes.TestProviderOptions());
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => onlyByPermission.Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await onlyByPermission.Handle(Command(), CancellationToken.None));
 
         // Assert
         repository.Verify(x => x.CreateIfAbsentAsync(It.IsAny<ElectronicDocumentAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -302,7 +302,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         grants.Setup(x => x.FindAsync<TestProviderGrantAggregate>(grant.Id, It.IsAny<CancellationToken>())).ReturnsAsync(grant);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler(Fakes.TestProviderOptions()).Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler(Fakes.TestProviderOptions()).Handle(Command(), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.TestProviderNotGranted.GetCode(), exception.Code);
@@ -358,7 +358,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         issuers.Setup(x => x.FindAsync<IssuerAggregate>(issuer.Id, It.IsAny<CancellationToken>())).ReturnsAsync(suspended);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Command(), CancellationToken.None));
 
         // Assert
         Assert.Equal(DomainErrors.IssuerNotEnabled.GetCode(), exception.Code);
@@ -371,7 +371,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         quotas.Setup(x => x.ReserveAsync(TestData.Tenant, It.IsAny<ElectronicDocumentType>(), It.IsAny<Instant>(), It.IsAny<CancellationToken>())).ThrowsAsync(new CodeDesignPlusException(Layer.Domain, DomainErrors.QuotaExhausted.GetCode(), "quota"));
 
         // Act
-        await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Command(), CancellationToken.None));
+        await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Command(), CancellationToken.None));
 
         // Assert
         repository.Verify(x => x.CreateIfAbsentAsync(It.IsAny<ElectronicDocumentAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -456,7 +456,7 @@ public class IssueElectronicDocumentCommandHandlerTest
     public async Task Handle_CallerNumberIncomplete_ThrowsCallerNumberIsIncomplete(string? prefix, long? consecutive)
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Numbered(prefix, consecutive), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Numbered(prefix, consecutive), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.CallerNumberIsIncomplete.GetCode(), exception.Code);
@@ -468,7 +468,7 @@ public class IssueElectronicDocumentCommandHandlerTest
     public async Task Handle_CallerPrefixThatCannotBeOne_ThrowsPrefixIsInvalid(string prefix)
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Numbered(prefix, 1), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Numbered(prefix, 1), CancellationToken.None));
 
         // Assert
         Assert.Equal(DomainErrors.PrefixIsInvalid.GetCode(), exception.Code);
@@ -481,7 +481,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         numbering.Setup(x => x.MatchAsync(It.IsAny<Guid>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<DocumentNumber>(), It.IsAny<LocalDate>(), It.IsAny<CancellationToken>())).ThrowsAsync(Application.Common.ApplicationErrors.Of(AppErrors.CallerNumberOutOfRange));
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Numbered(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Numbered(), CancellationToken.None));
 
         // Assert
         quotas.Verify(x => x.ReserveAsync(It.IsAny<Guid>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<Instant>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -496,7 +496,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         repository.Setup(x => x.IsNumberTakenAsync(issuer.Id, ElectronicDocumentType.Invoice, new DocumentNumber("SETP", 990000500), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Numbered(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Numbered(), CancellationToken.None));
 
         // Assert
         repository.Verify(x => x.CreateIfAbsentAsync(It.IsAny<ElectronicDocumentAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -511,7 +511,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         repository.Setup(x => x.CreateIfAbsentAsync(It.IsAny<ElectronicDocumentAggregate>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Numbered(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Numbered(), CancellationToken.None));
 
         // Assert
         quotas.Verify(x => x.ReleaseAsync(TestData.Tenant, It.IsAny<Instant>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -526,7 +526,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         provider.Setup(x => x.Capabilities).Returns(Fakes.Capabilities(NumberingMode.ByProvider));
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(Numbered(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(Numbered(), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.CallerNumberNotAccepted.GetCode(), exception.Code);
@@ -543,7 +543,7 @@ public class IssueElectronicDocumentCommandHandlerTest
         repository.Setup(x => x.FindAsync<ElectronicDocumentAggregate>(command.Id, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(command, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(command, CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.DocumentIdReusedWithOtherContent.GetCode(), exception.Code);

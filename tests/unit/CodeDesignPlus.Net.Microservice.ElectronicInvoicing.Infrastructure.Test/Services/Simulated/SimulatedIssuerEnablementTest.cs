@@ -49,13 +49,13 @@ public class SimulatedIssuerEnablementTest
             .Returns<Func<Task<IssuerAggregate>>, Func<IssuerAggregate, bool>, CancellationToken>(async (load, change, _) => change(await load()));
     }
 
-    private Task Register() => new RegisterIssuerCommandHandler(issuers.Object, factory, grants.Object, Mock.Of<IManagedFiscalProfileRepository>(), clock.Object, user.Object, options).Handle(new RegisterIssuerCommand("CO", "31", "900000002-1", "Emisor de Prueba SAS", "1", "48", ["R-99-PN"], TestData.Address(), "emisor@example.com", "3000000001", "America/Bogota", SimulatedProvider.ProviderCode), CancellationToken.None);
+    private Task Register() => new RegisterIssuerCommandHandler(issuers.Object, factory, grants.Object, Mock.Of<IManagedFiscalProfileRepository>(), clock.Object, user.Object, options).Handle(new RegisterIssuerCommand("CO", "31", "900000002-1", "Emisor de Prueba SAS", "1", "48", ["R-99-PN"], TestData.Address(), "emisor@example.com", "3000000001", "America/Bogota", SimulatedProvider.ProviderCode), CancellationToken.None).AsTask();
 
-    private Task AcceptMandate() => new AcceptIssuerMandateCommandHandler(issuers.Object, Mock.Of<IPubSub>(), Mock.Of<IIssuingAvailabilityAnnouncer>(), user.Object, clock.Object).Handle(new AcceptIssuerMandateCommand("1.0", null), CancellationToken.None);
+    private Task AcceptMandate() => new AcceptIssuerMandateCommandHandler(issuers.Object, Mock.Of<IPubSub>(), Mock.Of<IIssuingAvailabilityAnnouncer>(), user.Object, clock.Object).Handle(new AcceptIssuerMandateCommand("1.0", null), CancellationToken.None).AsTask();
 
-    private Task Provision() => new ProvisionIssuerCommandHandler(issuers.Object, factory, Mock.Of<IPubSub>(), Mock.Of<IIssuingAvailabilityAnnouncer>(), user.Object).Handle(new ProvisionIssuerCommand("Ana", "Prueba", "ana@example.com", "3000000002"), CancellationToken.None);
+    private Task Provision() => new ProvisionIssuerCommandHandler(issuers.Object, factory, Mock.Of<IPubSub>(), Mock.Of<IIssuingAvailabilityAnnouncer>(), user.Object).Handle(new ProvisionIssuerCommand("Ana", "Prueba", "ana@example.com", "3000000002"), CancellationToken.None).AsTask();
 
-    private Task Enable(IssuerEnvironment environment) => new EnableIssuerCommandHandler(issuers.Object, Mock.Of<IPubSub>(), Mock.Of<IIssuingAvailabilityAnnouncer>(), user.Object, options).Handle(new EnableIssuerCommand(environment), CancellationToken.None);
+    private Task Enable(IssuerEnvironment environment) => new EnableIssuerCommandHandler(issuers.Object, Mock.Of<IPubSub>(), Mock.Of<IIssuingAvailabilityAnnouncer>(), user.Object, options).Handle(new EnableIssuerCommand(environment), CancellationToken.None).AsTask();
 
     [Fact]
     public async Task Enable_RegisteredWithTheMandateAndProvisioned_CanIssue()

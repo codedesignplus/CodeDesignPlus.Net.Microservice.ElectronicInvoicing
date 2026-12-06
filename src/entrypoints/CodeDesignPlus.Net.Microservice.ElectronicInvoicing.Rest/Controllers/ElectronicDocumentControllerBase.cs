@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.ElectronicDocument.Commands.RetryElectronicDocument;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.ElectronicDocument.Queries.GetAllElectronicDocuments;
 using CodeDesignPlus.Net.Core.Abstractions.Models.Pager;
@@ -6,24 +7,29 @@ using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Electronic
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The actions on the electronic documents of a scope: the tenant of the session or the platform's issuer. They are
-/// issued by the services that originate them, through gRPC; here they are read and retried.
+/// The operations on the electronic documents of a scope: the tenant of the session or the platform's issuer.
 /// </summary>
 /// <remarks>
-/// The scope is set here on every request, whatever the body says, so a tenant's endpoint can never reach the
-/// platform's issuer. Who may use each action is decided by the RBAC of the screen, by controller.
+/// The scope is fixed by the controller on every request, whatever the body says, so a tenant's endpoint can never
+/// reach the platform's issuer.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 /// <param name="platformIssuer">Whether the controller works with the platform's issuer.</param>
+[Description("Documentos electrónicos: operaciones compartidas por la copropiedad y la plataforma")]
 public abstract class ElectronicDocumentControllerBase(IMediator mediator, bool platformIssuer) : ControllerBase
 {
     /// <summary>
-    /// The documents of the scope, filtered and sorted by the criteria.
+    /// Lists the electronic documents.
     /// </summary>
-    /// <param name="criteria">Filter, order and page.</param>
+    /// <remarks>
+    /// Filter, sort and page with the query parameters. For example, the documents of a sale, the newest first:
+    /// <c>filters=reference~=FAC-2026&amp;orderBy=createdAt&amp;orderType=Descending</c>.
+    /// </remarks>
+    /// <param name="criteria">Filters, order and paging.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The page of documents.</returns>
+    /// <returns>A page of electronic documents.</returns>
     [HttpGet]
+    [Description("Consultar los documentos electrónicos")]
     [ProducesResponseType<Pagination<ElectronicDocumentDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetElectronicDocuments([FromQuery] C.Criteria criteria, CancellationToken cancellationToken)
     {
@@ -33,12 +39,17 @@ public abstract class ElectronicDocumentControllerBase(IMediator mediator, bool 
     }
 
     /// <summary>
-    /// A document by its id.
+    /// Gets an electronic document.
     /// </summary>
-    /// <param name="id">The id of the document.</param>
+    /// <remarks>
+    /// The document with its content, its number, its CUFE once the tax authority validates it, the references to its
+    /// files and, while it is rejected, who rejected it and why.
+    /// </remarks>
+    /// <param name="id">The identifier of the electronic document.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The document.</returns>
+    /// <returns>The electronic document.</returns>
     [HttpGet("{id:guid}")]
+    [Description("Consultar un documento electrónico por id")]
     [ProducesResponseType<ElectronicDocumentDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetElectronicDocumentById(Guid id, CancellationToken cancellationToken)
     {
@@ -48,13 +59,18 @@ public abstract class ElectronicDocumentControllerBase(IMediator mediator, bool 
     }
 
     /// <summary>
-    /// Looks at a waiting document now, and restarts its retries if it was stalled. A rejected document is corrected by
-    /// the service that originated it, which knows its content.
+    /// Retries an electronic document.
     /// </summary>
-    /// <param name="id">The id of the document.</param>
+    /// <remarks>
+    /// Asks the provider about a document that is still waiting, right away, and restarts its retries if they ran out. A
+    /// rejected document is not retried here: the process that issued it corrects its content and sends it again.
+    /// </remarks>
+    /// <param name="id">The identifier of the electronic document.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The document as it stands.</returns>
+    /// <returns>The electronic document as it stands after the retry.</returns>
     [HttpPost("{id:guid}/retry")]
+    [Description("Reintentar el envío de un documento electrónico")]
+    [ProducesResponseType<IssuedDocumentDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RetryElectronicDocument(Guid id, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new RetryElectronicDocumentCommand(id, null, null, platformIssuer), cancellationToken);

@@ -76,7 +76,7 @@ public class IssuingAvailabilityAnnouncerTest
     private readonly Mock<ITestProviderGrantRepository> grants = new();
     private readonly Mock<IPubSub> pubsub = new();
 
-    private IssuingAvailabilityAnnouncer Announcer(ElectronicInvoicingOptions? options = null) => new(issuers.Object, quotas.Object, grants.Object, pubsub.Object, Fakes.Clock(), Fakes.Options(options ?? Fakes.Options()));
+    private IssuingAvailabilityAnnouncer Announcer(ElectronicInvoicingOptions? options = null) => new(issuers.Object, quotas.Object, Fakes.Plans(), grants.Object, pubsub.Object, Fakes.Clock(), Fakes.Options(options ?? Fakes.Options()));
 
     private void Store(IssuerAggregate issuer) => issuers.Setup(x => x.FindAsync<IssuerAggregate>(issuer.Id, It.IsAny<CancellationToken>())).ReturnsAsync(issuer);
 
@@ -338,7 +338,7 @@ public class QuotaAvailabilityTest
         repository.EmulateOptimisticUpdate<IDocumentQuotaRepository, DocumentQuotaAggregate>();
     }
 
-    private QuotaGate Gate() => new(repository.Object, availability, Fakes.Options(Fakes.Options()));
+    private QuotaGate Gate() => new(repository.Object, Fakes.Plans(), availability, Fakes.Options(Fakes.Options()));
 
     private ApplyLicenseQuotaCommandHandler Licenses() => new(repository.Object, availability, pubsub.Object, Fakes.Clock(), Fakes.Options(Fakes.Options()));
 

@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Providers;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Infrastructure.Services.Alanube;
@@ -42,21 +42,21 @@ public sealed record AlanubeDocument(string Id, string? Status, string? LegalSta
     /// </summary>
     /// <param name="root">The body of the answer.</param>
     /// <returns>The document, or null when the body carries none.</returns>
-    public static AlanubeDocument? From(JsonNode? root)
+    public static AlanubeDocument? From(JToken? root)
     {
-        if (root is not JsonObject body)
+        if (root is not JObject body)
         {
             return null;
         }
 
-        if (body["id"] is not null)
+        if (AlanubeJson.Has(body["id"]))
         {
             return Read(body, null);
         }
 
-        var wrapped = body.Where(x => x.Key is not "files" and not "metadata" && x.Value is JsonObject inner && inner["id"] is not null).Select(x => (JsonObject)x.Value!).FirstOrDefault();
+        var wrapped = body.Properties().Where(x => x.Name is not "files" and not "metadata" && x.Value is JObject inner && AlanubeJson.Has(inner["id"])).Select(x => (JObject)x.Value).FirstOrDefault();
 
-        return wrapped is null ? null : Read(wrapped, body["files"] as JsonObject);
+        return wrapped is null ? null : Read(wrapped, body["files"] as JObject);
     }
 
     /// <summary>
@@ -64,16 +64,16 @@ public sealed record AlanubeDocument(string Id, string? Status, string? LegalSta
     /// </summary>
     /// <param name="root">The body of the answer.</param>
     /// <returns>The documents.</returns>
-    public static IReadOnlyList<AlanubeDocument> ListFrom(JsonNode? root)
+    public static IReadOnlyList<AlanubeDocument> ListFrom(JToken? root)
     {
-        if (root is not JsonObject body)
+        if (root is not JObject body)
         {
             return [];
         }
 
-        var list = body.Where(x => x.Key != "metadata" && x.Value is JsonArray).Select(x => (JsonArray)x.Value!).FirstOrDefault();
+        var list = body.Properties().Where(x => x.Name != "metadata" && x.Value is JArray).Select(x => (JArray)x.Value).FirstOrDefault();
 
-        return list is null ? [] : [.. list.OfType<JsonObject>().Where(x => x["id"] is not null).Select(x => Read(x, x["files"] as JsonObject))];
+        return list is null ? [] : [.. list.OfType<JObject>().Where(x => AlanubeJson.Has(x["id"])).Select(x => Read(x, x["files"] as JObject))];
     }
 
     /// <summary>
@@ -125,19 +125,19 @@ public sealed record AlanubeDocument(string Id, string? Status, string? LegalSta
         return reasons;
     }
 
-    private static AlanubeDocument Read(JsonObject document, JsonObject? files)
+    private static AlanubeDocument Read(JObject document, JObject? files)
     {
-        var government = document["governmentResponse"] as JsonObject;
+        var government = document["governmentResponse"] as JObject;
         var prefix = Text(document["prefix"]);
         var consecutive = LongOf(document["number"]);
 
-        var errors = (document["errors"] as JsonArray ?? []).OfType<JsonObject>()
+        var errors = (document["errors"] as JArray ?? []).OfType<JObject>()
             .Select(x => string.IsNullOrWhiteSpace(Text(x["code"])) ? Text(x["message"]) : $"{Text(x["code"])}: {Text(x["message"])}")
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x!)
             .ToList();
 
-        var messages = (government?["errorMessages"] as JsonArray ?? []).Select(Text).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList();
+        var messages = (government?["errorMessages"] as JArray ?? []).Select(Text).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList();
 
         return new AlanubeDocument(
             Text(document["id"])!,
@@ -154,36 +154,18 @@ public sealed record AlanubeDocument(string Id, string? Status, string? LegalSta
             new AlanubeFiles(UrlOf(files?["xml"]), UrlOf(files?["attachedDocument"]), UrlOf(files?["zip"])));
     }
 
-    private static string? Text(JsonNode? node) => node switch
+    private static string? Text(JToken? node) => AlanubeJson.Text(node);
+
+    // The number is a number in the invoice and the credit note, and a text in the debit note and the point of sale.
+    private static long? LongOf(JToken? node) => node switch
     {
-        null => null,
-        JsonValue value when value.TryGetValue<string>(out var text) => text,
-        JsonValue value => value.ToJsonString(),
+        JValue { Type: JTokenType.Integer } value => (long)value,
+        JValue { Type: JTokenType.Float } value => (long)(decimal)value,
+        JValue { Type: JTokenType.String } value => long.TryParse((string?)value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : null,
         _ => null
     };
 
-    // The number is a number in the invoice and the credit note, and a text in the debit note and the point of sale.
-    private static long? LongOf(JsonNode? node)
-    {
-        if (node is not JsonValue value)
-        {
-            return null;
-        }
-
-        if (value.TryGetValue<long>(out var number))
-        {
-            return number;
-        }
-
-        if (value.TryGetValue<double>(out var real))
-        {
-            return (long)real;
-        }
-
-        return value.TryGetValue<string>(out var text) && long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
-    }
-
-    private static Uri? UrlOf(JsonNode? node) => Text(node) is { } text && Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps ? url : null;
+    private static Uri? UrlOf(JToken? node) => Text(node) is { } text && Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps ? url : null;
 
     private static LocalDate? DateOf(string? value)
     {

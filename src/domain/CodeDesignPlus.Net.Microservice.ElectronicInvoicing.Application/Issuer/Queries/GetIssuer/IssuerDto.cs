@@ -9,95 +9,111 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer
 public class IssuerDto : IDtoBase
 {
     /// <summary>
-    /// The id of the issuer.
+    /// The identifier of the issuer.
     /// </summary>
+    /// <example>6f1c2a40-3b7e-4d1a-9c55-2e8b7d4f9a10</example>
     public required Guid Id { get; set; }
 
     /// <summary>
-    /// The tenant of the issuer. For the platform's issuer it is the tenant reserved for it (see <c>PlatformScope</c>).
+    /// The tenant of the issuer. The platform's issuer carries the tenant reserved for the platform.
     /// </summary>
+    /// <example>b1e4c2d8-7a3f-4e19-8c6d-5f2a9e0b3c71</example>
     public Guid Tenant { get; set; }
 
     /// <summary>
     /// Whether it belongs to the platform's issuer and not to a tenant.
     /// </summary>
+    /// <example>false</example>
     public bool PlatformIssuer { get; set; }
 
     /// <summary>
-    /// ISO 3166-1 alpha-2 country.
+    /// The country, as an ISO 3166-1 alpha-2 code.
     /// </summary>
+    /// <example>CO</example>
     public string Country { get; set; } = null!;
 
     /// <summary>
-    /// Code of the type of identification.
+    /// The type of identification, as a code of the list of the tax authority.
     /// </summary>
+    /// <example>31</example>
     public string TaxIdTypeCode { get; set; } = null!;
 
     /// <summary>
-    /// Tax id with its check digit after a hyphen.
+    /// The tax identification number, with its check digit after a hyphen.
     /// </summary>
+    /// <example>901458213-7</example>
     public string TaxId { get; set; } = null!;
 
     /// <summary>
-    /// Legal name.
+    /// The legal name.
     /// </summary>
+    /// <example>Conjunto Residencial Los Almendros P.H.</example>
     public string LegalName { get; set; } = null!;
 
     /// <summary>
-    /// Code of the type of person.
+    /// The type of person, as a code of the options of the issuer.
     /// </summary>
+    /// <example>1</example>
     public string PersonTypeCode { get; set; } = null!;
 
     /// <summary>
-    /// Code of the tax regime.
+    /// The tax regime, as a code of the options of the issuer.
     /// </summary>
+    /// <example>49</example>
     public string TaxRegimeCode { get; set; } = null!;
 
     /// <summary>
-    /// Codes of the fiscal responsibilities.
+    /// The fiscal responsibilities, as codes of the options of the issuer.
     /// </summary>
+    /// <example>["R-99-PN"]</example>
     public List<string> TaxResponsibilities { get; set; } = [];
 
     /// <summary>
-    /// The address.
+    /// The fiscal address.
     /// </summary>
     public PostalAddress Address { get; set; } = null!;
 
     /// <summary>
-    /// The email.
+    /// The email of the issuer.
     /// </summary>
+    /// <example>facturacion@losalmendros.com.co</example>
     public string Email { get; set; } = null!;
 
     /// <summary>
-    /// The phone.
+    /// The phone of the issuer.
     /// </summary>
+    /// <example>6017451200</example>
     public string Phone { get; set; } = null!;
 
     /// <summary>
-    /// IANA time zone of the issuer.
+    /// The time zone of the issuer, as an IANA identifier.
     /// </summary>
+    /// <example>America/Bogota</example>
     public string TimeZoneId { get; set; } = null!;
 
     /// <summary>
-    /// The provider it issues with.
+    /// The technology provider it issues with.
     /// </summary>
+    /// <example>Alanube</example>
     public string Provider { get; set; } = null!;
 
     /// <summary>
-    /// Whether its provider is a test one: its documents never reach a tax authority and have no legal effects, so the
-    /// screens mark them as tests.
+    /// Whether its provider is a test one: its documents never reach the tax authority and have no fiscal validity.
     /// </summary>
+    /// <example>false</example>
     public bool TestProvider { get; set; }
 
     /// <summary>
-    /// The providers the issuer may choose: the ones its country allows, the default first, and after them the test ones
-    /// when its tenant has the permission.
+    /// The providers the issuer may choose: the ones of its country, the default first, and then the test ones when its
+    /// tenant has the permission.
     /// </summary>
+    /// <example>["Alanube"]</example>
     public List<string> AvailableProviders { get; set; } = [];
 
     /// <summary>
-    /// Whether it exists in the provider.
+    /// Whether the issuer already exists in its provider.
     /// </summary>
+    /// <example>true</example>
     public bool Provisioned { get; set; }
 
     /// <summary>
@@ -113,40 +129,45 @@ public class IssuerDto : IDtoBase
     /// <summary>
     /// The test set of the enablement tests.
     /// </summary>
+    /// <example>a70562e0-631e-4ceb-aa65-36887b57dc17</example>
     public string? TestSetId { get; set; }
 
     /// <summary>
     /// The version of the mandate accepted, if any.
     /// </summary>
+    /// <example>1.0</example>
     public string? MandateVersion { get; set; }
 
     /// <summary>
     /// When the mandate was accepted.
     /// </summary>
+    /// <example>2026-11-18T14:05:42Z</example>
     public Instant? MandateAcceptedAt { get; set; }
 
     /// <summary>
-    /// Who accepted the mandate.
+    /// The user who accepted the mandate.
     /// </summary>
+    /// <example>4c9e1f27-8b3a-4d6e-a2f5-7e0c3b9d1a48</example>
     public Guid? MandateAcceptedBy { get; set; }
 
     /// <summary>
-    /// The signed mandate in ms-filestorage.
+    /// The signed mandate, as a reference to the file storage.
     /// </summary>
     public StoredFile? MandateFile { get; set; }
 
     /// <summary>
-    /// Code of the error catalog that says why it is suspended, while it is.
+    /// The code of the error that says why the issuer is suspended, while it is.
     /// </summary>
     public string? SuspensionReasonCode { get; set; }
 
     /// <summary>
     /// Whether it can send documents now. An issuer with a test provider cannot while its tenant has no permission.
     /// </summary>
+    /// <example>true</example>
     public bool CanIssue { get; set; }
 
     /// <summary>
-    /// What its provider can do; null when no adapter serves its provider.
+    /// What its provider can do; null when the provider is not available.
     /// </summary>
     public CapabilitiesDto? Capabilities { get; set; }
 
@@ -156,13 +177,13 @@ public class IssuerDto : IDtoBase
     public QuotaDto Quota { get; set; } = null!;
 
     /// <summary>
-    /// What the issuer has and what it must have today, when its tax regime or its fiscal responsibilities are not the
-    /// ones of the history managed from outside it; null when they are, or when it has no history in force.
+    /// What the issuer has and what it must have today, when its tax regime or its fiscal responsibilities differ from
+    /// the fiscal profile the platform manages for its tenant; null when they match or there is no profile in force.
     /// </summary>
     public FiscalProfileMismatchDto? FiscalProfileMismatch { get; set; }
 
     /// <summary>
-    /// Code of the error catalog that says why the provider refused the last change of the fiscal data the issuer must
+    /// The code of the error that says why the provider refused the last change of the fiscal data the issuer must
     /// follow; null while the provider has them. While it is set the issuer does not issue.
     /// </summary>
     public string? FiscalDataRejectionCode { get; set; }
@@ -240,16 +261,19 @@ public class CapabilitiesDto
     /// <summary>
     /// Whether the test set is sent through the API.
     /// </summary>
+    /// <example>true</example>
     public bool HabilitationByApi { get; set; }
 
     /// <summary>
     /// Whether an invoice can carry prepayments.
     /// </summary>
+    /// <example>true</example>
     public bool SupportsPrepayments { get; set; }
 
     /// <summary>
     /// Whether a note can correct a document issued elsewhere.
     /// </summary>
+    /// <example>true</example>
     public bool ExternalBillingReference { get; set; }
 
     /// <summary>
@@ -261,6 +285,7 @@ public class CapabilitiesDto
     /// Whether the issue date sent is the one the document carries; when false the provider puts the day it receives it,
     /// and the caller adopts the date of the validated document.
     /// </summary>
+    /// <example>false</example>
     public bool IssuerSetsIssueDate { get; set; }
 
     /// <summary>
@@ -288,35 +313,41 @@ public class QuotaDto
     /// <summary>
     /// Documents allowed in the period.
     /// </summary>
+    /// <example>500</example>
     [NotMoney]
     public long Limit { get; set; }
 
     /// <summary>
     /// Documents used in the period.
     /// </summary>
+    /// <example>37</example>
     [NotMoney]
     public long Used { get; set; }
 
     /// <summary>
     /// Documents an invoice or a ticket can still use now; the notes always go.
     /// </summary>
+    /// <example>463</example>
     [NotMoney]
     public long Remaining { get; set; }
 
     /// <summary>
     /// When the period started.
     /// </summary>
+    /// <example>2026-11-01T05:00:00Z</example>
     public Instant? PeriodStart { get; set; }
 
     /// <summary>
     /// When the period ends.
     /// </summary>
+    /// <example>2026-12-01T05:00:00Z</example>
     public Instant? PeriodEnd { get; set; }
 
     /// <summary>
     /// The percentages of use at which the tenant is warned, in ascending order, so a screen says the quota runs low by
     /// the same measure the service warns with.
     /// </summary>
+    /// <example>[70, 90, 100]</example>
     public List<int> AlertPercentages { get; set; } = [];
 
     /// <summary>

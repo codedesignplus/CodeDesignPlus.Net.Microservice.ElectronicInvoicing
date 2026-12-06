@@ -35,4 +35,9 @@ public class Errors : IErrorCodes
     public static readonly Error CountryWithoutElectronicInvoicing = new("227");
     public static readonly Error TaxRegimeIsRequired = new("228");
     public static readonly Error ManagedFiscalProfileNotReceived = new("229");
+    public static readonly Error ProviderPlanNotRegistered = new("230");
+    public static readonly Error ProviderPlanAlreadyRegistered = new("231");
+    public static readonly Error NoProviderPlanRegistered = new("232");
+    public static readonly Error TenantTimeZoneNotResolved = new("233");
+    public static readonly Error ProviderOfThePlanIsRequired = new("234");
 }

@@ -177,17 +177,43 @@ public class QuotaGateTest
             });
 
         // Act
-        await new QuotaGate(repository.Object, new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.PlatformTenant, ElectronicDocumentType.Invoice, TestData.Now, CancellationToken.None);
+        await new QuotaGate(repository.Object, Fakes.Plans(), new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.PlatformTenant, ElectronicDocumentType.Invoice, TestData.Now, CancellationToken.None);
 
         // Assert
         Assert.Equal((500L, 1L), (stored!.Limit, stored.Used));
     }
 
     [Fact]
+    public async Task ReserveAsync_PlatformIssuerWhoseProviderHasNoPlan_GivesNoAllowanceAndThrowsQuotaExhaustedForAnInvoice()
+    {
+        // Arrange: without the plan of its provider there is no period for the reservation, and none is made up.
+        repository.EmulateOptimisticUpdate<IDocumentQuotaRepository, DocumentQuotaAggregate>();
+
+        // Act
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => new QuotaGate(repository.Object, Fakes.Plans(null), new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.PlatformTenant, ElectronicDocumentType.Invoice, TestData.Now, CancellationToken.None));
+
+        // Assert
+        Assert.Equal(DomainErrors.QuotaExhausted.GetCode(), exception.Code);
+    }
+
+    [Fact]
+    public async Task ReserveAsync_PlatformIssuerWhoseProviderHasNoPlan_LetsACreditNoteGo()
+    {
+        // Arrange
+        repository.EmulateOptimisticUpdate<IDocumentQuotaRepository, DocumentQuotaAggregate>();
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => new QuotaGate(repository.Object, Fakes.Plans(null), new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.PlatformTenant, ElectronicDocumentType.CreditNote, TestData.Now, CancellationToken.None));
+
+        // Assert
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public async Task ReserveAsync_TenantWithoutAllowance_ThrowsQuotaExhaustedForAnInvoice()
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => new QuotaGate(repository.Object, new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.Tenant, ElectronicDocumentType.Invoice, TestData.Now, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => new QuotaGate(repository.Object, Fakes.Plans(), new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.Tenant, ElectronicDocumentType.Invoice, TestData.Now, CancellationToken.None));
 
         // Assert
         Assert.Equal(DomainErrors.QuotaExhausted.GetCode(), exception.Code);
@@ -197,7 +223,7 @@ public class QuotaGateTest
     public async Task ReserveAsync_TenantWithoutAllowance_LetsACreditNoteGo()
     {
         // Act
-        var exception = await Record.ExceptionAsync(() => new QuotaGate(repository.Object, new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.Tenant, ElectronicDocumentType.CreditNote, TestData.Now, CancellationToken.None));
+        var exception = await Record.ExceptionAsync(() => new QuotaGate(repository.Object, Fakes.Plans(), new RecordingAvailability(), Fakes.Options(settings)).ReserveAsync(TestData.Tenant, ElectronicDocumentType.CreditNote, TestData.Now, CancellationToken.None));
 
         // Assert
         Assert.Null(exception);

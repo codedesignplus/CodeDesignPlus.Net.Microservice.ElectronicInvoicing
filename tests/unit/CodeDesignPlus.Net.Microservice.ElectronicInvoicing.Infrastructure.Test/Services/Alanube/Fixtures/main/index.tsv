@@ -1,0 +1,23 @@
+credit-note	0	POST	/e-provider/col/v1/credit-notes	306d0df9-bb4d-4930-99fb-da3512d9e749
+credit-note-rich	0	POST	/e-provider/col/v1/credit-notes	859842d8-b6c7-4624-9ee5-bb935640d249
+debit-note	0	POST	/e-provider/col/v1/debit-notes	cf673486-84f6-41d2-a1ab-0f707ed24108
+invoice	0	POST	/e-provider/col/v1/invoices	e3f17a7b-df1c-4932-886b-4da5390f5d0a
+invoice-line-with-discount	0	POST	/e-provider/col/v1/invoices	ecad12f8-ba40-41e8-a6a8-cf29fcccce00
+invoice-on-credit	0	POST	/e-provider/col/v1/invoices	badb0c87-27f3-44cf-b027-26ee8f5bdd1d
+invoice-on-credit-due-before-sending	0	POST	/e-provider/col/v1/invoices	f537591f-b3a5-4ba1-a183-43c09177213c
+invoice-rich	0	POST	/e-provider/col/v1/invoices	564083e6-a4ba-4653-a124-55673e79775e
+invoice-with-prepayment	0	POST	/e-provider/col/v1/invoices	aac00244-c332-4739-a885-73b90ec78d62
+pos-adjustment-note	0	POST	/e-provider/col/v1/adjustment-note-equivalent-documents	c39882f0-aeb8-43ed-890c-659f1dc9b508
+pos-adjustment-note-rich	0	POST	/e-provider/col/v1/adjustment-note-equivalent-documents	35ec8b63-da64-4bd5-890f-624d28a8b9c4
+pos-adjustment-note-with-register	0	POST	/e-provider/col/v1/adjustment-note-equivalent-documents	c39882f0-aeb8-43ed-890c-659f1dc9b508
+pos-ticket	0	POST	/e-provider/col/v1/equivalent-documents/pos	a52a5974-e4a9-4c9e-a924-7b048f13d076
+pos-ticket-rich	0	POST	/e-provider/col/v1/equivalent-documents/pos	041034eb-76de-478b-aa97-8a93c2a90249
+pos-ticket-with-discount	0	POST	/e-provider/col/v1/equivalent-documents/pos	33cb90e9-a3ea-4d5c-ae02-db257316151b
+provision-company	0	POST	/e-provider/col/v1/companies	-
+provision-company-with-webhooks	0	POST	/e-provider/col/v1/companies	-
+register-webhooks	0	PATCH	/e-provider/col/v1/companies/01M7176VAQHTJVZ83BMY9TSTT8	-
+test-set-credit-note	0	POST	/e-provider/col/v1/test-sets	-
+test-set-invoice	0	POST	/e-provider/col/v1/test-sets	-
+test-set-pos	0	POST	/e-provider/col/v1/test-sets	-
+update-issuer	0	PATCH	/e-provider/col/v1/companies/01M7176VAQHTJVZ83BMY9TSTT8	-
+webhooks-fingerprint	7f0916204483ecfea856c4c886148c5e84438b3ad70ccdafad2a6708d52608af

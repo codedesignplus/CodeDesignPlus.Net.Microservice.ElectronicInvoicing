@@ -49,7 +49,7 @@ public class ProcessElectronicDocumentCommandHandlerTest
         provider.Setup(x => x.GetStateAsync(It.IsAny<ProviderIssuer>(), It.IsAny<ProviderDocumentLookup>(), It.IsAny<CancellationToken>())).ReturnsAsync(state);
     }
 
-    private Task<ProcessOutcome> Run() => handler.Handle(new ProcessElectronicDocumentCommand(document.Id), CancellationToken.None);
+    private ValueTask<ProcessOutcome> Run() => handler.Handle(new ProcessElectronicDocumentCommand(document.Id), CancellationToken.None);
 
     [Fact]
     public async Task Handle_ProviderAccepts_ValidatesAndAnnouncesIt()
@@ -189,7 +189,7 @@ public class ProcessElectronicDocumentCommandHandlerTest
         Assert.Equal((ProcessOutcome.Waiting, ElectronicDocumentStatus.Sent, true, (Instant?)(TestData.Now + Duration.FromMinutes(1))), (outcome, document.Status, document.Contingency, document.NextCheckAt));
     }
 
-    private Task<ProcessOutcome> RunAt(Instant now) => new ProcessElectronicDocumentCommandHandler(repository.Object, issuers.Object, factory.Object, numbering.Object, files.Object, pubsub.Object, availability, Fakes.Clock(now), Fakes.Options(settings), NullLogger<ProcessElectronicDocumentCommandHandler>.Instance)
+    private ValueTask<ProcessOutcome> RunAt(Instant now) => new ProcessElectronicDocumentCommandHandler(repository.Object, issuers.Object, factory.Object, numbering.Object, files.Object, pubsub.Object, availability, Fakes.Clock(now), Fakes.Options(settings), NullLogger<ProcessElectronicDocumentCommandHandler>.Instance)
         .Handle(new ProcessElectronicDocumentCommand(document.Id), CancellationToken.None);
 
     private List<ElectronicDocumentContingencyChangedDomainEvent> ContingencyChanges() => [.. pubsub.Published().OfType<ElectronicDocumentContingencyChangedDomainEvent>()];
