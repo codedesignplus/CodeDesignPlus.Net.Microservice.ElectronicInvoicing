@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using CodeDesignPlus.Net.Microservice.Commons.EntryPoints.Rest.OpenApi;
 using CodeDesignPlus.Net.Exceptions;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Documents;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.ElectronicDocument.Commands.ProcessProviderEvent;
@@ -17,6 +18,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Description("Eventos de los proveedores tecnológicos")]
+[ExcludeFromMcp]
 public class ProviderEventsController(IMediator mediator) : ControllerBase
 {
     /// <summary>
