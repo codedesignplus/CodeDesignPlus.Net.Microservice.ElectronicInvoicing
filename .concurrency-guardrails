@@ -1,2 +1,3 @@
 # Aggregates that do not implement IVersionedAggregate, one per line with its reason after #.
-# Every aggregate of this service is versioned (rule 59): two processes write each of them.
+# Every other aggregate of this service is versioned (rule 59): two processes write each of them.
+ManagedFiscalProfileAggregate  # only SetManagedFiscalProfile writes it, and each push replaces the whole history sent by its owner: there is nothing to merge
