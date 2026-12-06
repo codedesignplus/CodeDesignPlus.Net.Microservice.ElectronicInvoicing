@@ -1,11 +1,11 @@
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The numbering resolutions of the platform's own issuer: the same actions as <see cref="NumberingRangeController"/>,
-/// without depending on the tenant of the session.
+/// Platform numbering ranges: the numbering resolutions the tax authority authorized to the platform's own issuer.
 /// </summary>
 /// <remarks>
-/// Its own controller so the RBAC grants it apart, to whoever runs the platform.
+/// The same operations as the numbering ranges of a tenant, on the platform's own issuer. They do not depend on the
+/// tenant of the session and are granted only to whoever runs the platform.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]

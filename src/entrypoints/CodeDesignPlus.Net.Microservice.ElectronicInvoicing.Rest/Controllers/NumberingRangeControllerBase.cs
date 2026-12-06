@@ -4,22 +4,26 @@ using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.Enums;
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The actions on the numbering resolutions of the issuer of a scope: the tenant of the session or the platform's issuer.
+/// The operations on the numbering ranges of the issuer of a scope: the tenant of the session or the platform's issuer.
 /// </summary>
 /// <remarks>
-/// The scope is set here on every request, whatever the body says, so a tenant's endpoint can never reach the
-/// platform's issuer. Who may use each action is decided by the RBAC of the screen, by controller.
+/// The scope is fixed by the controller on every request, whatever the body says, so a tenant's endpoint can never
+/// reach the platform's issuer.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 /// <param name="platformIssuer">Whether the controller works with the platform's issuer.</param>
 public abstract class NumberingRangeControllerBase(IMediator mediator, bool platformIssuer) : ControllerBase
 {
     /// <summary>
-    /// The ranges of the issuer.
+    /// Lists the numbering ranges.
     /// </summary>
-    /// <param name="documentType">Only the ranges of this type; all when it is missing.</param>
+    /// <remarks>
+    /// The ranges of the issuer by type of document and then by the start of their validity, each one with its next
+    /// number and how many numbers it has left.
+    /// </remarks>
+    /// <param name="documentType">Only the ranges of this type of document; all of them when it is missing.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The ranges, with the numbers left.</returns>
+    /// <returns>The numbering ranges.</returns>
     [HttpGet]
     [ProducesResponseType<List<NumberingRangeDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetNumberingRanges([FromQuery] ElectronicDocumentType? documentType, CancellationToken cancellationToken)
@@ -30,12 +34,18 @@ public abstract class NumberingRangeControllerBase(IMediator mediator, bool plat
     }
 
     /// <summary>
-    /// Registers a resolution by hand; registering it again ends well and keeps its next number.
+    /// Registers a numbering range.
     /// </summary>
+    /// <remarks>
+    /// Registers by hand a resolution of the tax authority. The identifier of the range comes from the issuer, the type,
+    /// the prefix and the resolution, so registering the same resolution again changes nothing and keeps its next
+    /// number. When the provider of the issuer gives the numbers itself, the range is kept for reference.
+    /// </remarks>
     /// <param name="command">The resolution.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The id of the range.</returns>
+    /// <returns>The identifier of the numbering range.</returns>
     [HttpPost]
+    [ProducesResponseType<Guid>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RegisterNumberingRange([FromBody] RegisterNumberingRangeCommand command, CancellationToken cancellationToken)
     {
         var id = await mediator.Send(command with { PlatformIssuer = platformIssuer }, cancellationToken);
@@ -44,12 +54,17 @@ public abstract class NumberingRangeControllerBase(IMediator mediator, bool plat
     }
 
     /// <summary>
-    /// Brings from the provider the resolution of a prefix, for a type of document.
+    /// Synchronizes a numbering range from the provider.
     /// </summary>
-    /// <param name="command">The type and the prefix.</param>
+    /// <remarks>
+    /// Brings from the provider the resolution of a prefix and registers it for a type of document; the provider does
+    /// not say which type a resolution numbers. Synchronizing it again updates the range with what the provider has.
+    /// </remarks>
+    /// <param name="command">The type of document and the prefix.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The id of the range.</returns>
+    /// <returns>The identifier of the numbering range.</returns>
     [HttpPost("sync")]
+    [ProducesResponseType<Guid>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SyncNumberingRange([FromBody] SyncNumberingRangeCommand command, CancellationToken cancellationToken)
     {
         var id = await mediator.Send(command with { PlatformIssuer = platformIssuer }, cancellationToken);

@@ -3,12 +3,12 @@ using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.TestProvid
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The permission of a tenant to issue with a test provider (an adapter that never reaches a tax authority): whoever
-/// runs the platform reads it, grants it and revokes it, naming the tenant by its id.
+/// Test provider grants: the permission of a tenant to issue with a test provider, one that never sends to the tax
+/// authority. Its documents have no fiscal validity.
 /// </summary>
 /// <remarks>
-/// Its own controller so the RBAC grants it apart, to whoever runs the platform: no tenant may give itself the
-/// permission. It does not depend on the tenant of the session, and this service does not check roles.
+/// Granted only to whoever runs the platform, so no tenant can give itself the permission. The tenant is named by its
+/// identifier; these operations do not depend on the tenant of the session.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]
@@ -16,11 +16,14 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 public class TestProviderGrantController(IMediator mediator) : ControllerBase
 {
     /// <summary>
-    /// The permission of a tenant as it stands now.
+    /// Gets the test provider grant of a tenant.
     /// </summary>
-    /// <param name="tenant">The id of the tenant.</param>
+    /// <remarks>
+    /// The permission as it stands now. A tenant that never had one gets a permission that is not granted.
+    /// </remarks>
+    /// <param name="tenant">The identifier of the tenant.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>200 with the permission; not granted when the tenant never had one.</returns>
+    /// <returns>The test provider grant.</returns>
     [HttpGet("{tenant:guid}")]
     [ProducesResponseType<TestProviderGrantDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetGrant(Guid tenant, CancellationToken cancellationToken)
@@ -29,12 +32,16 @@ public class TestProviderGrantController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Lets the tenant issue with a test provider; granting it again ends well without repeating.
+    /// Grants a tenant the test provider.
     /// </summary>
-    /// <param name="tenant">The id of the tenant.</param>
+    /// <remarks>
+    /// Lets the issuer of the tenant issue with a test provider. Granting it again changes nothing.
+    /// </remarks>
+    /// <param name="tenant">The identifier of the tenant.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>204.</returns>
+    /// <returns>The test provider was granted.</returns>
     [HttpPut("{tenant:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Grant(Guid tenant, CancellationToken cancellationToken)
     {
         await mediator.Send(new GrantTestProviderCommand(tenant), cancellationToken);
@@ -43,13 +50,16 @@ public class TestProviderGrantController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Takes the permission from the tenant: its issuer stops issuing with a test provider, and what it already issued
-    /// stays as it is.
+    /// Revokes the test provider of a tenant.
     /// </summary>
-    /// <param name="tenant">The id of the tenant.</param>
+    /// <remarks>
+    /// The issuer of the tenant stops issuing with a test provider. What it already issued stays as it is.
+    /// </remarks>
+    /// <param name="tenant">The identifier of the tenant.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>204.</returns>
+    /// <returns>The test provider was revoked.</returns>
     [HttpDelete("{tenant:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Revoke(Guid tenant, CancellationToken cancellationToken)
     {
         await mediator.Send(new RevokeTestProviderCommand(tenant), cancellationToken);

@@ -6,20 +6,20 @@ using Microsoft.Extensions.Options;
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer.Commands.UpdateIssuer;
 
 /// <summary>
-/// Replaces the fiscal data of the issuer of the tenant of the user.
+/// Replaces the fiscal data of the issuer.
 /// </summary>
-/// <param name="Country">ISO 3166-1 alpha-2 country.</param>
-/// <param name="TaxIdTypeCode">Code of the type of identification in the tax authority's list.</param>
-/// <param name="TaxId">Tax id; with its check digit after a hyphen when its type carries one.</param>
-/// <param name="LegalName">Legal name.</param>
-/// <param name="PersonTypeCode">Code of the type of person.</param>
-/// <param name="TaxRegimeCode">Code of the tax regime; null keeps the one the issuer has. Ignored when the tenant has a history of fiscal data managed from outside with a version in force: the issuer takes the one of the history.</param>
-/// <param name="TaxResponsibilities">Codes of the fiscal responsibilities. The ones that history manages are replaced by the ones in force, and the code of «no responsibility» stays only when there is no other.</param>
-/// <param name="Address">The address.</param>
-/// <param name="Email">The email.</param>
-/// <param name="Phone">The phone.</param>
-/// <param name="TimeZoneId">IANA time zone of the issuer.</param>
-public record UpdateIssuerCommand(string Country, string TaxIdTypeCode, string TaxId, string LegalName, string PersonTypeCode, string? TaxRegimeCode, List<string> TaxResponsibilities, PostalAddress Address, string Email, string Phone, string TimeZoneId) : IRequest
+/// <param name="Country">The country of the issuer, as an ISO 3166-1 alpha-2 code, such as <c>CO</c>.</param>
+/// <param name="TaxIdTypeCode">The type of identification, as a code of the list of the tax authority (see the options of the issuer). In Colombia, <c>31</c> is the NIT.</param>
+/// <param name="TaxId">The tax identification number, with its check digit after a hyphen when its type carries one, such as <c>901458213-7</c>.</param>
+/// <param name="LegalName">The legal name, as registered with the tax authority, such as <c>Conjunto Residencial Los Almendros P.H.</c>.</param>
+/// <param name="PersonTypeCode">The type of person, as a code of the options of the issuer. In Colombia, <c>1</c> is a legal entity and <c>2</c> a natural person.</param>
+/// <param name="TaxRegimeCode">The tax regime, as a code of the options of the issuer, such as <c>48</c>. Leave it empty to keep the one the issuer has. When the platform manages the fiscal profile of the tenant, the regime in force there is used instead.</param>
+/// <param name="TaxResponsibilities">The fiscal responsibilities, as codes of the options of the issuer, such as <c>R-99-PN</c>. When the platform manages the fiscal profile of the tenant, its responsibilities in force replace the ones it manages; the code of no responsibility stays only when there is no other.</param>
+/// <param name="Address">The fiscal address of the issuer.</param>
+/// <param name="Email">The email of the issuer, where the tax authority and the provider write, such as <c>facturacion@losalmendros.com.co</c>.</param>
+/// <param name="Phone">The phone of the issuer, such as <c>6017451200</c>.</param>
+/// <param name="TimeZoneId">The time zone of the issuer, as an IANA identifier, such as <c>America/Bogota</c>. The dates of its documents are written in it.</param>
+public record UpdateIssuerCommand(string Country, string TaxIdTypeCode, string TaxId, string LegalName, string PersonTypeCode, string? TaxRegimeCode, List<string> TaxResponsibilities, PostalAddress Address, string Email, string Phone, string TimeZoneId) : ICommand
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -61,7 +61,7 @@ public class Validator : AbstractValidator<UpdateIssuerCommand>
 /// <param name="clock">The clock.</param>
 /// <param name="user">The context of the user.</param>
 /// <param name="options">The options of the service, with the rules of the check digit.</param>
-public class UpdateIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IElectronicInvoiceProviderFactory factory, IManagedFiscalProfileRepository profiles, IClock clock, IUserContext user, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<UpdateIssuerCommand>
+public class UpdateIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsub, IIssuingAvailabilityAnnouncer availability, IElectronicInvoiceProviderFactory factory, IManagedFiscalProfileRepository profiles, IClock clock, IUserContext user, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<UpdateIssuerCommand>
 {
     /// <summary>
     /// Replaces the fiscal data, in the provider first when the issuer exists there.
@@ -73,7 +73,7 @@ public class UpdateIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsu
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <exception cref="CodeDesignPlus.Net.Exceptions.CodeDesignPlusException">Thrown with <c>202</c> without issuer, or with the refusal of the provider (for example <c>318</c>).</exception>
-    public async Task Handle(UpdateIssuerCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(UpdateIssuerCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -96,5 +96,7 @@ public class UpdateIssuerCommandHandler(IIssuerRepository issuers, IPubSub pubsu
         }
 
         await IssuerWrites.UpdateAsync(issuers, pubsub, availability, tenant, x => x.UpdateFiscalData(data, user.IdUser, settings.ToCheckDigitRules()), cancellationToken);
+
+        return Unit.Value;
     }
 }

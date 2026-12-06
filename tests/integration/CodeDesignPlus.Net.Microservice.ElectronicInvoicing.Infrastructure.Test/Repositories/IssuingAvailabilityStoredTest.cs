@@ -66,7 +66,7 @@ public class IssuingAvailabilityStoredTest
         licenses = new ApplyLicenseQuotaCommandHandler(quotas, announcer, bus, clock, settings);
     }
 
-    private Task AllowAsync(long documents, int minute) => licenses.Handle(new ApplyLicenseQuotaCommand(tenant, new Dictionary<string, string> { ["documents_key"] = documents.ToString(System.Globalization.CultureInfo.InvariantCulture) }, LicenseEnd, Now + Duration.FromMinutes(minute)), CancellationToken.None);
+    private Task AllowAsync(long documents, int minute) => licenses.Handle(new ApplyLicenseQuotaCommand(tenant, new Dictionary<string, string> { ["documents_key"] = documents.ToString(System.Globalization.CultureInfo.InvariantCulture) }, LicenseEnd, Now + Duration.FromMinutes(minute)), CancellationToken.None).AsTask();
 
     private async Task<IReadOnlyList<IDomainEvent>> IssueAsync(ElectronicDocumentType type = ElectronicDocumentType.Invoice)
     {

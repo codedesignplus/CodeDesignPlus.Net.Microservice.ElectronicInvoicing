@@ -7,17 +7,17 @@ using CodeDesignPlus.Net.Core.Abstractions.Attributes;
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.NumberingRange;
 
 /// <summary>
-/// Registers by hand a numbering resolution of the issuer of the tenant of the user.
+/// Registers by hand a numbering resolution the tax authority authorized to the issuer.
 /// </summary>
-/// <param name="DocumentType">The type of document it numbers.</param>
-/// <param name="ResolutionNumber">The number of the resolution.</param>
-/// <param name="TechnicalKey">The technical key, which goes into the CUFE.</param>
-/// <param name="Prefix">The prefix authorized.</param>
-/// <param name="From">The first number authorized.</param>
-/// <param name="To">The last number authorized.</param>
-/// <param name="ValidFrom">The first day of the validity.</param>
-/// <param name="ValidUntil">The last day of the validity.</param>
-public record RegisterNumberingRangeCommand(ElectronicDocumentType DocumentType, string ResolutionNumber, string? TechnicalKey, string Prefix, [property: NotMoney] long From, [property: NotMoney] long To, LocalDate ValidFrom, LocalDate ValidUntil) : IRequest<Guid>
+/// <param name="DocumentType">The type of document the resolution numbers.</param>
+/// <param name="ResolutionNumber">The number of the resolution, such as <c>18764000001234</c>.</param>
+/// <param name="TechnicalKey">The technical key of the resolution, which goes into the CUFE of the invoices. Optional; the point of sale does not use it.</param>
+/// <param name="Prefix">The authorized prefix, up to four letters or digits, such as <c>FEAL</c>.</param>
+/// <param name="From">The first authorized number, such as <c>1</c>.</param>
+/// <param name="To">The last authorized number, such as <c>5000</c>.</param>
+/// <param name="ValidFrom">The first day the resolution is valid, as <c>yyyy-MM-dd</c>.</param>
+/// <param name="ValidUntil">The last day the resolution is valid, as <c>yyyy-MM-dd</c>.</param>
+public record RegisterNumberingRangeCommand(ElectronicDocumentType DocumentType, string ResolutionNumber, string? TechnicalKey, string Prefix, [property: NotMoney] long From, [property: NotMoney] long To, LocalDate ValidFrom, LocalDate ValidUntil) : ICommand<Guid>
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -60,7 +60,7 @@ public class RegisterNumberingRangeValidator : AbstractValidator<RegisterNumberi
 /// <param name="factory">The adapters of the providers.</param>
 /// <param name="user">The context of the user.</param>
 /// <param name="pubsub">The bus where the events are published.</param>
-public class RegisterNumberingRangeCommandHandler(INumberingRangeRepository ranges, IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IUserContext user, IPubSub pubsub) : IRequestHandler<RegisterNumberingRangeCommand, Guid>
+public class RegisterNumberingRangeCommandHandler(INumberingRangeRepository ranges, IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IUserContext user, IPubSub pubsub) : ICommandHandler<RegisterNumberingRangeCommand, Guid>
 {
     /// <summary>
     /// Registers the range unless it already exists.
@@ -68,7 +68,7 @@ public class RegisterNumberingRangeCommandHandler(INumberingRangeRepository rang
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The id of the range.</returns>
-    public async Task<Guid> Handle(RegisterNumberingRangeCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Guid> Handle(RegisterNumberingRangeCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -100,12 +100,11 @@ public class RegisterNumberingRangeCommandHandler(INumberingRangeRepository rang
 }
 
 /// <summary>
-/// Brings from the provider the numbering resolution of a prefix of the issuer of the tenant of the user, for a type of
-/// document (the provider does not say which type a resolution numbers).
+/// Brings from the provider the numbering resolution of a prefix and registers it for a type of document.
 /// </summary>
-/// <param name="DocumentType">The type of document the resolution numbers.</param>
-/// <param name="Prefix">The prefix of the resolution in the provider.</param>
-public record SyncNumberingRangeCommand(ElectronicDocumentType DocumentType, string Prefix) : IRequest<Guid>
+/// <param name="DocumentType">The type of document the resolution numbers; the provider does not say it.</param>
+/// <param name="Prefix">The prefix of the resolution in the provider, such as <c>FEAL</c>.</param>
+public record SyncNumberingRangeCommand(ElectronicDocumentType DocumentType, string Prefix) : ICommand<Guid>
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -142,7 +141,7 @@ public class SyncNumberingRangeValidator : AbstractValidator<SyncNumberingRangeC
 /// A range created or changed publishes <see cref="NumberingRangeRegisteredDomainEvent"/>; one the provider has as it was
 /// publishes nothing.
 /// </remarks>
-public class SyncNumberingRangeCommandHandler(INumberingRangeRepository ranges, IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IUserContext user, IPubSub pubsub) : IRequestHandler<SyncNumberingRangeCommand, Guid>
+public class SyncNumberingRangeCommandHandler(INumberingRangeRepository ranges, IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IUserContext user, IPubSub pubsub) : ICommandHandler<SyncNumberingRangeCommand, Guid>
 {
     /// <summary>
     /// Creates the range or refreshes it with what the provider says, keeping its next number.
@@ -150,7 +149,7 @@ public class SyncNumberingRangeCommandHandler(INumberingRangeRepository ranges, 
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The id of the range.</returns>
-    public async Task<Guid> Handle(SyncNumberingRangeCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Guid> Handle(SyncNumberingRangeCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -199,7 +198,7 @@ public class SyncNumberingRangeCommandHandler(INumberingRangeRepository ranges, 
 /// The numbering ranges of the issuer of the tenant of the user.
 /// </summary>
 /// <param name="DocumentType">Only the ranges of this type; null for all.</param>
-public record GetNumberingRangesQuery(ElectronicDocumentType? DocumentType) : IRequest<List<NumberingRangeDto>>
+public record GetNumberingRangesQuery(ElectronicDocumentType? DocumentType) : IQuery<List<NumberingRangeDto>>
 {
     /// <summary>
     /// Whether it works with the platform's issuer instead of the one of the tenant of the user. The endpoint sets it; the
@@ -214,7 +213,7 @@ public record GetNumberingRangesQuery(ElectronicDocumentType? DocumentType) : IR
 /// </summary>
 /// <param name="ranges">The repository of the ranges.</param>
 /// <param name="user">The context of the user.</param>
-public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IUserContext user) : IRequestHandler<GetNumberingRangesQuery, List<NumberingRangeDto>>
+public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IUserContext user) : IQueryHandler<GetNumberingRangesQuery, List<NumberingRangeDto>>
 {
     /// <summary>
     /// Reads the ranges.
@@ -222,7 +221,7 @@ public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IU
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The ranges, the earliest validity first.</returns>
-    public async Task<List<NumberingRangeDto>> Handle(GetNumberingRangesQuery request, CancellationToken cancellationToken)
+    public async ValueTask<List<NumberingRangeDto>> Handle(GetNumberingRangesQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -245,8 +244,9 @@ public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IU
 public class NumberingRangeDto
 {
     /// <summary>
-    /// The id of the range.
+    /// The identifier of the numbering range.
     /// </summary>
+    /// <example>0b8e4d2a-6c1f-4a7e-b3d9-8f2c5e1a7d64</example>
     public Guid Id { get; set; }
 
     /// <summary>
@@ -257,50 +257,59 @@ public class NumberingRangeDto
     /// <summary>
     /// The number of the resolution.
     /// </summary>
+    /// <example>18764000001234</example>
     public string ResolutionNumber { get; set; } = null!;
 
     /// <summary>
-    /// Whether it has its technical key.
+    /// Whether it has its technical key. The key itself is never shown.
     /// </summary>
+    /// <example>true</example>
     public bool HasTechnicalKey { get; set; }
 
     /// <summary>
     /// The prefix.
     /// </summary>
+    /// <example>FEAL</example>
     public string Prefix { get; set; } = null!;
 
     /// <summary>
     /// The first number.
     /// </summary>
+    /// <example>1</example>
     [NotMoney]
     public long From { get; set; }
 
     /// <summary>
     /// The last number.
     /// </summary>
+    /// <example>5000</example>
     [NotMoney]
     public long To { get; set; }
 
     /// <summary>
     /// The next number to give.
     /// </summary>
+    /// <example>188</example>
     [NotMoney]
     public long Next { get; set; }
 
     /// <summary>
     /// How many numbers are left.
     /// </summary>
+    /// <example>4813</example>
     [NotMoney]
     public long Remaining { get; set; }
 
     /// <summary>
     /// The first day of the validity.
     /// </summary>
+    /// <example>2026-01-15</example>
     public LocalDate ValidFrom { get; set; }
 
     /// <summary>
     /// The last day of the validity.
     /// </summary>
+    /// <example>2028-01-15</example>
     public LocalDate ValidUntil { get; set; }
 
     /// <summary>
@@ -333,7 +342,7 @@ public class NumberingRangeDto
 /// <summary>
 /// The round of the daily watch: announces the ranges that run out of numbers or of validity.
 /// </summary>
-public record WatchNumberingRangesCommand : IRequest<int>;
+public record WatchNumberingRangesCommand : ICommand<int>;
 
 /// <summary>
 /// Handles <see cref="WatchNumberingRangesCommand"/>.
@@ -351,7 +360,7 @@ public record WatchNumberingRangesCommand : IRequest<int>;
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
 /// <param name="logger">The logger.</param>
-public class WatchNumberingRangesCommandHandler(INumberingRangeRepository ranges, IElectronicDocumentRepository documents, IIssuerRepository issuers, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options, ILogger<WatchNumberingRangesCommandHandler> logger) : IRequestHandler<WatchNumberingRangesCommand, int>
+public class WatchNumberingRangesCommandHandler(INumberingRangeRepository ranges, IElectronicDocumentRepository documents, IIssuerRepository issuers, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options, ILogger<WatchNumberingRangesCommandHandler> logger) : ICommandHandler<WatchNumberingRangesCommand, int>
 {
     /// <summary>
     /// Runs the watch.
@@ -360,7 +369,7 @@ public class WatchNumberingRangesCommandHandler(INumberingRangeRepository ranges
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How many alerts were raised.</returns>
     /// <exception cref="InvalidOperationException">Thrown at the end when any range failed.</exception>
-    public async Task<int> Handle(WatchNumberingRangesCommand request, CancellationToken cancellationToken)
+    public async ValueTask<int> Handle(WatchNumberingRangesCommand request, CancellationToken cancellationToken)
     {
         var now = clock.GetCurrentInstant();
         var alerts = options.Value.NumberingAlerts;

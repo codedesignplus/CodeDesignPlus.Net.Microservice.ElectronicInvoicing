@@ -11,6 +11,7 @@ public class IssuerOptionsDto
     /// <summary>
     /// ISO 3166-1 alpha-2 country the lists belong to.
     /// </summary>
+    /// <example>CO</example>
     public string Country { get; set; } = null!;
 
     /// <summary>
@@ -31,23 +32,27 @@ public class IssuerOptionsDto
     /// <summary>
     /// The version of the mandate in force: the one sent when the issuer accepts it.
     /// </summary>
+    /// <example>1.0</example>
     public string MandateVersion { get; set; } = null!;
 
     /// <summary>
     /// The providers the issuer of the scope may choose, the default first and after them the test ones when its tenant
     /// has the permission.
     /// </summary>
+    /// <example>["Alanube"]</example>
     public List<string> AvailableProviders { get; set; } = [];
 
     /// <summary>
     /// The ones of <see cref="AvailableProviders"/> that are test providers: they never reach a tax authority.
     /// </summary>
+    /// <example>["Simulated"]</example>
     public List<string> TestProviders { get; set; } = [];
 
     /// <summary>
     /// Codes of the fiscal responsibilities the issuer does not choose: the history of fiscal data managed from outside
     /// it decides them. Empty without history.
     /// </summary>
+    /// <example>["O-13", "O-15", "O-23"]</example>
     public List<string> FiscalProfileResponsibilities { get; set; } = [];
 
     /// <summary>

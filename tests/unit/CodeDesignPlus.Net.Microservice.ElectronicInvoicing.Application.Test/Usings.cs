@@ -11,7 +11,7 @@ global using CodeDesignPlus.Net.Security.Abstractions;
 global using CodeDesignPlus.Net.Exceptions;
 global using CodeDesignPlus.Net.Mongo.Abstractions;
 global using CodeDesignPlus.Net.Serializers;
-global using MediatR;
+global using Mediator;
 global using Microsoft.Extensions.Logging.Abstractions;
 global using Microsoft.Extensions.Options;
 global using NodaTime;

@@ -64,7 +64,7 @@ public class ProcessElectronicDocumentBuyerNoticeTest
         provider.Setup(x => x.GetStateAsync(It.IsAny<ProviderIssuer>(), It.IsAny<ProviderDocumentLookup>(), It.IsAny<CancellationToken>())).ReturnsAsync(state);
     }
 
-    private Task<ProcessOutcome> Run() => handler.Handle(new ProcessElectronicDocumentCommand(document.Id), CancellationToken.None);
+    private ValueTask<ProcessOutcome> Run() => handler.Handle(new ProcessElectronicDocumentCommand(document.Id), CancellationToken.None);
 
     private List<SendEmailDomainEvent> Emails() => [.. pubsub.Published().OfType<SendEmailDomainEvent>()];
 

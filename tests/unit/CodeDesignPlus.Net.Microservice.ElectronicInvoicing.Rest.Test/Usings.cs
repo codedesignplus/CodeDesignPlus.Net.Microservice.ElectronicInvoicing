@@ -1,4 +1,4 @@
-global using MediatR;
+global using Mediator;
 global using Moq;
 global using System;
 global using System.Collections.Generic;

@@ -6,27 +6,32 @@ using Microsoft.AspNetCore.Authorization;
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// Where the providers call with the result of the documents.
+/// Provider events: where the technology providers call when the tax authority answers about a document.
 /// </summary>
+/// <remarks>
+/// Only the providers call here. A call is a notice to look at the document again: its status is always asked to the
+/// provider, never taken from the call.
+/// </remarks>
 /// <param name="mediator">Mediator that sends the commands.</param>
 [Route("api/[controller]")]
 [ApiController]
 public class ProviderEventsController(IMediator mediator) : ControllerBase
 {
     /// <summary>
-    /// Receives a call of a provider.
+    /// Receives an event of a provider.
     /// </summary>
     /// <remarks>
-    /// Anonymous: the call is authenticated by the signature of the provider, with the header, the algorithm and the
-    /// secret of its configuration. While the provider's updates are asked for (<c>StatusUpdates = Poll</c>, the default)
-    /// every call is ignored. A call that cannot be trusted is discarded and logged, and still answered 200 so the
-    /// provider stops retrying it; the call is only a hint, and the state of the document is asked to the provider. When
-    /// the provider or the Vault does not answer, it is answered 503 so the provider retries; the status job recovers
-    /// what is left.
+    /// Needs no token: the call is authenticated with the header and the secret agreed with the provider. A call that
+    /// cannot be trusted, or that arrives while the documents are checked by asking the provider, is discarded and still
+    /// answered 200, so the provider stops sending it. When the provider cannot be reached to confirm the status, the
+    /// answer is 503 so the provider sends the call again.
     /// </remarks>
-    /// <param name="provider">The code of the provider (for example <c>alanube</c>).</param>
+    /// <param name="provider">The code of the provider, such as <c>alanube</c>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>200, or 503 when a dependency did not answer.</returns>
+    /// <returns>The event was received.</returns>
+    /// <response code="503">The status of the document could not be confirmed; the provider should send the call again.</response>
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [HttpPost("{provider}")]
     [AllowAnonymous]
     public async Task<IActionResult> Receive(string provider, CancellationToken cancellationToken)

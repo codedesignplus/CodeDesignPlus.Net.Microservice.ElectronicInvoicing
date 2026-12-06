@@ -234,7 +234,7 @@ public class ManagedFiscalProfileTest
         var handler = new SyncIssuerFiscalProfileCommandHandler(issuers.Object, profiles.Object, Follower(), Fakes.Clock(), user.Object);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new SyncIssuerFiscalProfileCommand(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new SyncIssuerFiscalProfileCommand(), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.ManagedFiscalProfileNotReceived.GetCode(), exception.Code);
@@ -250,7 +250,7 @@ public class ManagedFiscalProfileTest
         var handler = new SyncIssuerFiscalProfileCommandHandler(issuers.Object, profiles.Object, Follower(), Fakes.Clock(), user.Object);
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new SyncIssuerFiscalProfileCommand(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new SyncIssuerFiscalProfileCommand(), CancellationToken.None));
 
         // Assert
         Assert.Equal(("318", "318"), (exception.Code, stored.FiscalDataRejectionCode));
@@ -268,7 +268,7 @@ public class ManagedFiscalProfileTest
         var handler = new ApplyManagedFiscalProfilesCommandHandler(profiles.Object, Follower(), Fakes.Options(Fakes.Options()), NullLogger<ApplyManagedFiscalProfilesCommandHandler>.Instance);
 
         // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new ApplyManagedFiscalProfilesCommand(), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await handler.Handle(new ApplyManagedFiscalProfilesCommand(), CancellationToken.None));
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public class ManagedFiscalProfileTest
         provisioning.Setup(x => x.UpdateIssuerAsync(It.IsAny<ProviderIssuer>(), It.IsAny<CancellationToken>())).ThrowsAsync(Refusal());
 
         // Act
-        await Assert.ThrowsAsync<CodeDesignPlusException>(() => UpdateHandler().Handle(Update(null, "O-13"), CancellationToken.None));
+        await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await UpdateHandler().Handle(Update(null, "O-13"), CancellationToken.None));
 
         // Assert
         issuers.Verify(x => x.UpdateWithRetryAsync(It.IsAny<Func<Task<IssuerAggregate>>>(), It.IsAny<Func<IssuerAggregate, bool>>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -376,7 +376,7 @@ public class ManagedFiscalProfileTest
     public async Task RegisterIssuer_WithoutRegimeNorHistory_ThrowsTaxRegimeIsRequired()
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => RegisterHandler().Handle(Register(null), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await RegisterHandler().Handle(Register(null), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.TaxRegimeIsRequired.GetCode(), exception.Code);

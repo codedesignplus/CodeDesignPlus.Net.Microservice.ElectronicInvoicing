@@ -14,7 +14,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Electr
 /// <param name="Tenant">The tenant that issues; null for the tenant of the user.</param>
 /// <param name="Content">The corrected content, required for a rejected document.</param>
 /// <param name="PlatformIssuer">Whether the document is one of the platform's issuer; naming a tenant as well is refused (error 218).</param>
-public record RetryElectronicDocumentCommand(Guid Id, Guid? Tenant, DocumentContentInput? Content, bool PlatformIssuer = false) : IRequest<IssuedDocumentDto>;
+public record RetryElectronicDocumentCommand(Guid Id, Guid? Tenant, DocumentContentInput? Content, bool PlatformIssuer = false) : ICommand<IssuedDocumentDto>;
 
 /// <summary>
 /// Validates <see cref="RetryElectronicDocumentCommand"/>.
@@ -42,7 +42,7 @@ public class Validator : AbstractValidator<RetryElectronicDocumentCommand>
 /// <param name="pubsub">The bus where the events are published.</param>
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
-public class RetryElectronicDocumentCommandHandler(IElectronicDocumentRepository repository, IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IDocumentContentResolver contents, IUserContext user, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<RetryElectronicDocumentCommand, IssuedDocumentDto>
+public class RetryElectronicDocumentCommandHandler(IElectronicDocumentRepository repository, IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IDocumentContentResolver contents, IUserContext user, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<RetryElectronicDocumentCommand, IssuedDocumentDto>
 {
     /// <summary>
     /// Corrects or brings forward the document.
@@ -50,7 +50,7 @@ public class RetryElectronicDocumentCommandHandler(IElectronicDocumentRepository
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The document as it stands.</returns>
-    public async Task<IssuedDocumentDto> Handle(RetryElectronicDocumentCommand request, CancellationToken cancellationToken)
+    public async ValueTask<IssuedDocumentDto> Handle(RetryElectronicDocumentCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

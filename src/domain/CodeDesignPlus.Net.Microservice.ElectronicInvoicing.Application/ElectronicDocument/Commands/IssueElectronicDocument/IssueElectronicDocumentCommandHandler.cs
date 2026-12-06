@@ -70,7 +70,7 @@ public class IssueElectronicDocumentCommandHandler(
     IPubSub pubsub,
     IClock clock,
     IOptions<ElectronicInvoicingOptions> options,
-    ILogger<IssueElectronicDocumentCommandHandler> logger) : IRequestHandler<IssueElectronicDocumentCommand, IssuedDocumentDto>
+    ILogger<IssueElectronicDocumentCommandHandler> logger) : ICommandHandler<IssueElectronicDocumentCommand, IssuedDocumentDto>
 {
     /// <summary>
     /// Issues the document unless a previous request with the same id already did.
@@ -78,7 +78,7 @@ public class IssueElectronicDocumentCommandHandler(
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The document waiting to be sent.</returns>
-    public async Task<IssuedDocumentDto> Handle(IssueElectronicDocumentCommand request, CancellationToken cancellationToken)
+    public async ValueTask<IssuedDocumentDto> Handle(IssueElectronicDocumentCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

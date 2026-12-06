@@ -8,7 +8,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Electr
 /// them on the same document is safe, because each round claims the document first.
 /// </remarks>
 /// <param name="Id">The id of the document.</param>
-public record ProcessElectronicDocumentCommand(Guid Id) : IRequest<ProcessOutcome>;
+public record ProcessElectronicDocumentCommand(Guid Id) : ICommand<ProcessOutcome>;
 
 /// <summary>
 /// What a round did with a document.

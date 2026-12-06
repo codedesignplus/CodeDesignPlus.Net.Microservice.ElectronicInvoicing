@@ -6,12 +6,11 @@ using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Quo
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The plan contracted with the provider, shared by every issuer: how a calendar month stands, with the documents it
-/// includes, the ones used, the overage and what the overage is estimated to cost.
+/// Provider plan: the plan contracted with the technology provider, shared by every issuer of the platform. Shows how a
+/// calendar month stands: the documents it includes, the ones used, the overage and its estimated cost.
 /// </summary>
 /// <remarks>
-/// Its own controller so the RBAC grants it apart, to whoever runs the platform. It does not depend on the tenant of the
-/// session, and this service does not check roles.
+/// It does not depend on the tenant of the session and is granted only to whoever runs the platform.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the queries.</param>
 [Route("api/[controller]")]
@@ -19,13 +18,18 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 public class PlatformProviderPlanController(IMediator mediator) : ControllerBase
 {
     /// <summary>
-    /// How a calendar month of the plan stands, measured now.
+    /// Gets a month of the provider plan.
     /// </summary>
-    /// <param name="month">Any day of the month, written yyyy-MM-dd; the current month in the time zone of the plan when it is not given.</param>
+    /// <remarks>
+    /// Measures the month now. Answers 204 when the contract with the provider does not cover the month.
+    /// </remarks>
+    /// <param name="month">Any day of the month, as <c>yyyy-MM-dd</c>. Leave it empty for the current month, in the time zone of the plan.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>200 with the month; 204 when the contract does not cover it; 400 when the day is not a calendar date.</returns>
+    /// <returns>How the month stands.</returns>
+    /// <response code="204">The contract does not cover the month.</response>
     [HttpGet]
     [ProducesResponseType<ProviderPlanMonth>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> GetMonth([FromQuery] string? month, CancellationToken cancellationToken)
     {
         LocalDate? day = null;

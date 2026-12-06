@@ -60,7 +60,7 @@ public class ProcessElectronicDocumentCommandHandler(
     IIssuingAvailabilityAnnouncer availability,
     IClock clock,
     IOptions<ElectronicInvoicingOptions> options,
-    ILogger<ProcessElectronicDocumentCommandHandler> logger) : IRequestHandler<ProcessElectronicDocumentCommand, ProcessOutcome>
+    ILogger<ProcessElectronicDocumentCommandHandler> logger) : ICommandHandler<ProcessElectronicDocumentCommand, ProcessOutcome>
 {
     /// <summary>
     /// Runs one round of the document.
@@ -68,7 +68,7 @@ public class ProcessElectronicDocumentCommandHandler(
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>What the round did.</returns>
-    public async Task<ProcessOutcome> Handle(ProcessElectronicDocumentCommand request, CancellationToken cancellationToken)
+    public async ValueTask<ProcessOutcome> Handle(ProcessElectronicDocumentCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

@@ -12,7 +12,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Quota;
 /// <param name="Attributes">The effective attributes of its license, as ms-tenants publishes them.</param>
 /// <param name="LicenseEnd">When the license ends: the period of the quota ends there.</param>
 /// <param name="PublishedAt">When the attributes were published, so an older publication arriving late does not undo a newer one.</param>
-public record ApplyLicenseQuotaCommand(Guid Tenant, IReadOnlyDictionary<string, string> Attributes, Instant LicenseEnd, Instant PublishedAt) : IRequest<bool>;
+public record ApplyLicenseQuotaCommand(Guid Tenant, IReadOnlyDictionary<string, string> Attributes, Instant LicenseEnd, Instant PublishedAt) : ICommand<bool>;
 
 /// <summary>
 /// Handles <see cref="ApplyLicenseQuotaCommand"/>.
@@ -30,7 +30,7 @@ public record ApplyLicenseQuotaCommand(Guid Tenant, IReadOnlyDictionary<string, 
 /// <param name="pubsub">The bus.</param>
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
-public class ApplyLicenseQuotaCommandHandler(IDocumentQuotaRepository repository, IIssuingAvailabilityAnnouncer availability, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<ApplyLicenseQuotaCommand, bool>
+public class ApplyLicenseQuotaCommandHandler(IDocumentQuotaRepository repository, IIssuingAvailabilityAnnouncer availability, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<ApplyLicenseQuotaCommand, bool>
 {
     /// <summary>
     /// Applies the quota.
@@ -38,7 +38,7 @@ public class ApplyLicenseQuotaCommandHandler(IDocumentQuotaRepository repository
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether the quota changed.</returns>
-    public async Task<bool> Handle(ApplyLicenseQuotaCommand request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(ApplyLicenseQuotaCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -116,7 +116,7 @@ public class ApplyLicenseQuotaCommandHandler(IDocumentQuotaRepository repository
 /// The round of the watch of the provider's plan: counts the documents of the current month, with its overage and its
 /// estimated cost, and announces the thresholds crossed and the end of the contract.
 /// </summary>
-public record WatchProviderPlanCommand : IRequest<long>;
+public record WatchProviderPlanCommand : ICommand<long>;
 
 /// <summary>
 /// Handles <see cref="WatchProviderPlanCommand"/>.
@@ -131,7 +131,7 @@ public record WatchProviderPlanCommand : IRequest<long>;
 /// <param name="pubsub">The bus.</param>
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
-public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProviderPlanUsageRepository usages, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<WatchProviderPlanCommand, long>
+public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProviderPlanUsageRepository usages, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<WatchProviderPlanCommand, long>
 {
     /// <summary>
     /// Runs the watch.
@@ -139,7 +139,7 @@ public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProvider
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The documents of the current month; zero when the contract does not cover it.</returns>
-    public async Task<long> Handle(WatchProviderPlanCommand request, CancellationToken cancellationToken)
+    public async ValueTask<long> Handle(WatchProviderPlanCommand request, CancellationToken cancellationToken)
     {
         var plan = options.Value.ProviderPlan;
         var now = clock.GetCurrentInstant();
@@ -215,7 +215,7 @@ public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProvider
 /// How a calendar month of the provider's plan stands, for whoever runs the platform.
 /// </summary>
 /// <param name="Month">Any day of the month; the current month when it is null.</param>
-public record GetProviderPlanMonthQuery(LocalDate? Month) : IRequest<ProviderPlanMonth?>;
+public record GetProviderPlanMonthQuery(LocalDate? Month) : IQuery<ProviderPlanMonth?>;
 
 /// <summary>
 /// Handles <see cref="GetProviderPlanMonthQuery"/>: measures the month now, without waiting for the watch job.
@@ -223,7 +223,7 @@ public record GetProviderPlanMonthQuery(LocalDate? Month) : IRequest<ProviderPla
 /// <param name="meter">Measures a month of the plan.</param>
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
-public class GetProviderPlanMonthQueryHandler(IProviderPlanMeter meter, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IRequestHandler<GetProviderPlanMonthQuery, ProviderPlanMonth?>
+public class GetProviderPlanMonthQueryHandler(IProviderPlanMeter meter, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IQueryHandler<GetProviderPlanMonthQuery, ProviderPlanMonth?>
 {
     /// <summary>
     /// Measures the month.
@@ -231,12 +231,12 @@ public class GetProviderPlanMonthQueryHandler(IProviderPlanMeter meter, IClock c
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How the month stands; null when the contract does not cover it.</returns>
-    public Task<ProviderPlanMonth?> Handle(GetProviderPlanMonthQuery request, CancellationToken cancellationToken)
+    public async ValueTask<ProviderPlanMonth?> Handle(GetProviderPlanMonthQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
         var month = request.Month ?? options.Value.ProviderPlan.MonthOf(clock.GetCurrentInstant());
 
-        return meter.MeasureAsync(month, cancellationToken);
+        return await meter.MeasureAsync(month, cancellationToken);
     }
 }

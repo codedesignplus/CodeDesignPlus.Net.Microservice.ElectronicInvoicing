@@ -505,7 +505,7 @@ public class ElectronicInvoicingServiceTest
     {
         // Arrange
         SetManagedFiscalProfileCommand? sent = null;
-        mediator.Setup(x => x.Send(It.IsAny<SetManagedFiscalProfileCommand>(), It.IsAny<CancellationToken>())).Callback<IRequest, CancellationToken>((x, _) => sent = (SetManagedFiscalProfileCommand)x).Returns(Task.CompletedTask);
+        mediator.Setup(x => x.Send(It.IsAny<SetManagedFiscalProfileCommand>(), It.IsAny<CancellationToken>())).Callback<ICommand<Unit>, CancellationToken>((x, _) => sent = (SetManagedFiscalProfileCommand)x).ReturnsAsync(Unit.Value);
 
         // Act
         await service.SetManagedFiscalProfile(ManagedProfile(), context);

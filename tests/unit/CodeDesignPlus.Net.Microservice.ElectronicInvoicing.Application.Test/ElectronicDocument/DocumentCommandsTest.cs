@@ -25,7 +25,7 @@ public class ProcessDueElectronicDocumentsCommandHandlerTest
         var handler = new ProcessDueElectronicDocumentsCommandHandler(repository.Object, mediator.Object, Fakes.Clock(), Fakes.Options(Fakes.Options()), NullLogger<ProcessDueElectronicDocumentsCommandHandler>.Instance);
 
         // Act
-        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new ProcessDueElectronicDocumentsCommand(), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await handler.Handle(new ProcessDueElectronicDocumentsCommand(), CancellationToken.None));
 
         // Assert
         mediator.Verify(x => x.Send(It.Is<ProcessElectronicDocumentCommand>(c => c.Id == fine.Id), It.IsAny<CancellationToken>()), Times.Once);
@@ -101,7 +101,7 @@ public class RetryElectronicDocumentCommandHandlerTest
         contents.Setup(x => x.ResolveAsync(It.IsAny<IssuerAggregate>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<DocumentContentInput>(), It.IsAny<ProviderCapabilities>(), It.IsAny<CancellationToken>())).ReturnsAsync(TestData.InvoiceContent("900000009") with { PaymentMeans = new PaymentMeans("2", "10"), DueDate = new LocalDate(2026, 11, 3) });
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new RetryElectronicDocumentCommand(document.Id, null, Input()), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new RetryElectronicDocumentCommand(document.Id, null, Input()), CancellationToken.None));
 
         // Assert
         Assert.Equal((DomainErrors.DueDateBeforeIssueDate.GetCode(), ElectronicDocumentStatus.Rejected), (exception.Code, document.Status));
@@ -114,7 +114,7 @@ public class RetryElectronicDocumentCommandHandlerTest
         var document = Stored(Rejected());
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new RetryElectronicDocumentCommand(document.Id, null, null), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new RetryElectronicDocumentCommand(document.Id, null, null), CancellationToken.None));
 
         // Assert
         Assert.Equal(DomainErrors.ContentIsRequired.GetCode(), exception.Code);
@@ -178,7 +178,7 @@ public class ProcessProviderEventCommandHandlerTest
         handler = new ProcessProviderEventCommandHandler(factory.Object, repository.Object, mediator.Object, Fakes.Clock(), Fakes.Options(Fakes.Options()), NullLogger<ProcessProviderEventCommandHandler>.Instance);
     }
 
-    private Task<bool> Receive() => handler.Handle(new ProcessProviderEventCommand("alanube", "{}", new Dictionary<string, string>()), CancellationToken.None);
+    private ValueTask<bool> Receive() => handler.Handle(new ProcessProviderEventCommand("alanube", "{}", new Dictionary<string, string>()), CancellationToken.None);
 
     [Fact]
     public async Task Handle_AuthenticCall_LooksAtTheDocumentNow()

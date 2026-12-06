@@ -21,14 +21,14 @@ public class AlanubeProviderTest
 
     private async Task<ProviderSubmission> SubmitAsync(ProviderDocument? document = null, ProviderIssuer? issuer = null, AlanubeOptions? options = null) => await alanube.Provider(options).SubmitAsync(issuer ?? Issuer(), document ?? Document(), CancellationToken.None);
 
-    private static string? Text(JsonElement element, params string[] path)
+    private static string? Text(JToken element, params string[] path)
     {
         foreach (var name in path)
         {
-            element = element.GetProperty(name);
+            element = element[name]!;
         }
 
-        return element.ValueKind == JsonValueKind.String ? element.GetString() : element.GetRawText();
+        return element.Type == JTokenType.String ? element.Value<string>() : element.ToString(Formatting.None);
     }
 
     [Theory]
@@ -76,7 +76,7 @@ public class AlanubeProviderTest
         await SubmitAsync();
 
         // Assert
-        var company = alanube.LastBody.GetProperty("company");
+        var company = alanube.LastBody["company"]!;
 
         Assert.Equal((FakeAlanube.CompanyId, "1", "31", "900000002", "1", "Emisor de Prueba SAS", "O-13", "01", "emisor@example.com", "11001", "11", "CO", "110111"), (Text(company, "id"), Text(company, "organizationType"), Text(company, "identificationType"), Text(company, "identificationNumber"), Text(company, "dv"), Text(company, "name"), Text(company, "regimeCode"), Text(company, "taxCode", "id"), Text(company, "email"), Text(company, "address", "city"), Text(company, "address", "department"), Text(company, "address", "country"), Text(company, "address", "postalCode")));
     }
@@ -91,10 +91,10 @@ public class AlanubeProviderTest
         await SubmitAsync();
 
         // Assert
-        var item = alanube.LastBody.GetProperty("items")[0];
-        var tax = item.GetProperty("taxes")[0];
+        var item = alanube.LastBody["items"]![0]!;
+        var tax = item["taxes"]![0]!;
 
-        Assert.Equal((10000m, 2m, 20000m, 3800m, 23800m, "01", "19.00", 3800m, 20000m), (item.GetProperty("price").GetDecimal(), item.GetProperty("quantity").GetDecimal(), item.GetProperty("subtotal").GetDecimal(), item.GetProperty("taxAmount").GetDecimal(), item.GetProperty("total").GetDecimal(), tax.GetProperty("taxCode").GetString(), tax.GetProperty("taxPercentage").GetString(), tax.GetProperty("taxAmount").GetDecimal(), tax.GetProperty("taxableAmount").GetDecimal()));
+        Assert.Equal((10000m, 2m, 20000m, 3800m, 23800m, "01", "19.00", 3800m, 20000m), (item["price"]!.Value<decimal>(), item["quantity"]!.Value<decimal>(), item["subtotal"]!.Value<decimal>(), item["taxAmount"]!.Value<decimal>(), item["total"]!.Value<decimal>(), tax["taxCode"]!.Value<string>(), tax["taxPercentage"]!.Value<string>(), tax["taxAmount"]!.Value<decimal>(), tax["taxableAmount"]!.Value<decimal>()));
     }
 
     [Fact]
@@ -109,10 +109,10 @@ public class AlanubeProviderTest
         await SubmitAsync(Document(content: content));
 
         // Assert
-        var totals = alanube.LastBody.GetProperty("totalAmounts");
-        var advance = alanube.LastBody.GetProperty("advancePayments")[0];
+        var totals = alanube.LastBody["totalAmounts"]!;
+        var advance = alanube.LastBody["advancePayments"]![0]!;
 
-        Assert.Equal((20000m, 20000m, 3800m, 5000m, 23800m, "ANT-1", 5000m, "2026-11-01"), (totals.GetProperty("grossTotal").GetDecimal(), totals.GetProperty("taxableTotal").GetDecimal(), totals.GetProperty("taxTotal").GetDecimal(), totals.GetProperty("advanceTotal").GetDecimal(), totals.GetProperty("payableTotal").GetDecimal(), advance.GetProperty("advanceId").GetString(), advance.GetProperty("advanceAmount").GetDecimal(), advance.GetProperty("advanceReceivedDate").GetString()));
+        Assert.Equal((20000m, 20000m, 3800m, 5000m, 23800m, "ANT-1", 5000m, "2026-11-01"), (totals["grossTotal"]!.Value<decimal>(), totals["taxableTotal"]!.Value<decimal>(), totals["taxTotal"]!.Value<decimal>(), totals["advanceTotal"]!.Value<decimal>(), totals["payableTotal"]!.Value<decimal>(), advance["advanceId"]!.Value<string>(), advance["advanceAmount"]!.Value<decimal>(), advance["advanceReceivedDate"]!.Value<string>()));
     }
 
     [Fact]
@@ -128,10 +128,10 @@ public class AlanubeProviderTest
         await SubmitAsync(Document(content: content));
 
         // Assert
-        var item = alanube.LastBody.GetProperty("items")[0];
-        var totals = alanube.LastBody.GetProperty("totalAmounts");
+        var item = alanube.LastBody["items"]![0]!;
+        var totals = alanube.LastBody["totalAmounts"]!;
 
-        Assert.Equal((25m, 5000m, 15000m, 15000m, 0m, 17850m), (item.GetProperty("discount").GetDecimal(), item.GetProperty("discountAmount").GetDecimal(), item.GetProperty("subtotal").GetDecimal(), totals.GetProperty("grossTotal").GetDecimal(), totals.GetProperty("discountTotal").GetDecimal(), totals.GetProperty("payableTotal").GetDecimal()));
+        Assert.Equal((25m, 5000m, 15000m, 15000m, 0m, 17850m), (item["discount"]!.Value<decimal>(), item["discountAmount"]!.Value<decimal>(), item["subtotal"]!.Value<decimal>(), totals["grossTotal"]!.Value<decimal>(), totals["discountTotal"]!.Value<decimal>(), totals["payableTotal"]!.Value<decimal>()));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class AlanubeProviderTest
         await SubmitAsync(Document(content: content));
 
         // Assert
-        Assert.Equal("2026-11-30", Text(alanube.LastBody.GetProperty("payments")[0], "paymentDueDate"));
+        Assert.Equal("2026-11-30", Text(alanube.LastBody["payments"]![0]!, "paymentDueDate"));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class AlanubeProviderTest
         await SubmitAsync(Document(content: content));
 
         // Assert
-        Assert.Equal("2026-11-10", Text(alanube.LastBody.GetProperty("payments")[0], "paymentDueDate"));
+        Assert.Equal("2026-11-10", Text(alanube.LastBody["payments"]![0]!, "paymentDueDate"));
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class AlanubeProviderTest
         await SubmitAsync();
 
         // Assert
-        Assert.False(alanube.LastBody.GetProperty("payments")[0].TryGetProperty("paymentDueDate", out _));
+        Assert.False(alanube.LastBody["payments"]![0]!["paymentDueDate"] is not null);
     }
 
     [Fact]
@@ -188,9 +188,9 @@ public class AlanubeProviderTest
 
         // Assert
         var body = alanube.LastBody;
-        var reference = body.GetProperty("associatedDocuments")[0];
+        var reference = body["associatedDocuments"]![0]!;
 
-        Assert.Equal(("91", "SETP", "2", "2026-11-01", "01", "990000001", "SETP", "cufe-of-the-corrected-invoice", false), (Text(body, "documentType"), Text(body, "prefix"), Text(body, "conceptCode"), Text(reference, "date"), Text(reference, "documentType"), Text(reference, "number"), Text(reference, "prefix"), Text(reference, "uuid"), body.TryGetProperty("resolution", out _)));
+        Assert.Equal(("91", "SETP", "2", "2026-11-01", "01", "990000001", "SETP", "cufe-of-the-corrected-invoice", false), (Text(body, "documentType"), Text(body, "prefix"), Text(body, "conceptCode"), Text(reference, "date"), Text(reference, "documentType"), Text(reference, "number"), Text(reference, "prefix"), Text(reference, "uuid"), body["resolution"] is not null));
     }
 
     [Fact]
@@ -204,9 +204,9 @@ public class AlanubeProviderTest
 
         // Assert
         var body = alanube.LastBody;
-        var item = body.GetProperty("items")[0];
+        var item = body["items"]![0]!;
 
-        Assert.Equal((JsonValueKind.String, "SVC-1", false, false, false), (body.GetProperty("number").ValueKind, Text(item, "sellersItemIdentification", "id"), item.TryGetProperty("code", out _), body.GetProperty("resolution").TryGetProperty("technicalKey", out _), body.GetProperty("totalAmounts").TryGetProperty("advanceTotal", out _)));
+        Assert.Equal((JTokenType.String, "SVC-1", false, false, false), (body["number"]!.Type, Text(item, "sellersItemIdentification", "id"), item["code"] is not null, body["resolution"]!["technicalKey"] is not null, body["totalAmounts"]!["advanceTotal"] is not null));
     }
 
     [Fact]
@@ -222,9 +222,9 @@ public class AlanubeProviderTest
         await SubmitAsync(Document(ElectronicDocumentType.PosTicket, content));
 
         // Assert
-        var register = alanube.LastBody.GetProperty("cashRegister");
+        var register = alanube.LastBody["cashRegister"]!;
 
-        Assert.Equal(("REG-001", "Punto de Prueba", "Cajera de Prueba", "Standard", "SALE-0001", "18500", 6), (Text(register, "plate"), Text(register, "location"), Text(register, "cashier"), Text(register, "type"), Text(register, "saleCode"), Text(register, "subtotal"), register.EnumerateObject().Count()));
+        Assert.Equal(("REG-001", "Punto de Prueba", "Cajera de Prueba", "Standard", "SALE-0001", "18500", 6), (Text(register, "plate"), Text(register, "location"), Text(register, "cashier"), Text(register, "type"), Text(register, "saleCode"), Text(register, "subtotal"), ((JObject)register).Count));
     }
 
     [Theory]
@@ -239,7 +239,7 @@ public class AlanubeProviderTest
         await SubmitAsync(Document(type));
 
         // Assert
-        Assert.False(alanube.LastBody.TryGetProperty("cashRegister", out _));
+        Assert.False(alanube.LastBody["cashRegister"] is not null);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public class AlanubeProviderTest
         await SubmitAsync(Document(ElectronicDocumentType.PosAdjustmentNote, TestData.NoteContent() with { PointOfSale = TestData.PointOfSale() }));
 
         // Assert
-        Assert.False(alanube.LastBody.TryGetProperty("cashRegister", out _));
+        Assert.False(alanube.LastBody["cashRegister"] is not null);
     }
 
     [Fact]
@@ -267,7 +267,7 @@ public class AlanubeProviderTest
         // Assert
         var body = alanube.LastBody;
 
-        Assert.Equal(("2", "SETP990000001", "cufe-of-the-corrected-invoice", "2026-11-01", "SETP", JsonValueKind.String), (Text(body, "discrepancy", "responseCode"), Text(body, "documentReference", "fullNumber"), Text(body, "documentReference", "cude"), Text(body, "documentReference", "issueDate"), Text(body, "prefix"), body.GetProperty("number").ValueKind));
+        Assert.Equal(("2", "SETP990000001", "cufe-of-the-corrected-invoice", "2026-11-01", "SETP", JTokenType.String), (Text(body, "discrepancy", "responseCode"), Text(body, "documentReference", "fullNumber"), Text(body, "documentReference", "cude"), Text(body, "documentReference", "issueDate"), Text(body, "prefix"), body["number"]!.Type));
     }
 
     [Fact]
@@ -658,7 +658,7 @@ public class AlanubeProviderTest
         await alanube.Provider(options).ProvisionAsync(Issuer(companyId: null), new IssuerContact("Ana", "Prueba", "ana@example.com", "3000000002"), CancellationToken.None);
 
         // Assert
-        var hook = alanube.LastBody.GetProperty("webhooks").GetProperty("equivalentDocuments").GetProperty("emissionFinished");
+        var hook = alanube.LastBody["webhooks"]!["equivalentDocuments"]!["emissionFinished"]!;
 
         Assert.Equal(("https://kappali.example.test/ms-electronicinvoicing/api/ProviderEvents/Alanube", "invented-secret", "active"), (Text(hook, "url"), Text(hook, "headers", "x-api-key"), Text(hook, "status")));
     }
@@ -769,9 +769,9 @@ public class AlanubeProviderTest
 
         // Assert: the note of debit has no type of document of its own in Alanube, and no note carries a resolution.
         var body = alanube.LastBody;
-        var reference = body.GetProperty("associatedDocuments")[0];
+        var reference = body["associatedDocuments"]![0]!;
 
-        Assert.Equal(("/e-provider/col/v1/debit-notes", "SETP", "990641077", "2", "01", "990000001", "SETP", "cufe-of-the-corrected-invoice", false, false), (alanube.Calls.Single().PathAndQuery, Text(body, "prefix"), Text(body, "number"), Text(body, "conceptCode"), Text(reference, "documentType"), Text(reference, "number"), Text(reference, "prefix"), Text(reference, "uuid"), body.TryGetProperty("resolution", out _), body.TryGetProperty("documentType", out _)));
+        Assert.Equal(("/e-provider/col/v1/debit-notes", "SETP", "990641077", "2", "01", "990000001", "SETP", "cufe-of-the-corrected-invoice", false, false), (alanube.Calls.Single().PathAndQuery, Text(body, "prefix"), Text(body, "number"), Text(body, "conceptCode"), Text(reference, "documentType"), Text(reference, "number"), Text(reference, "prefix"), Text(reference, "uuid"), body["resolution"] is not null, body["documentType"] is not null));
     }
 
     [Theory]
@@ -788,7 +788,7 @@ public class AlanubeProviderTest
         await alanube.Provider(WithWebhooks()).ProvisionAsync(Issuer(companyId: null), new IssuerContact("Ana", "Prueba", "ana@example.com", "3000000002"), CancellationToken.None);
 
         // Assert
-        var hook = alanube.LastBody.GetProperty("webhooks").GetProperty(collection).GetProperty("emissionFinished");
+        var hook = alanube.LastBody["webhooks"]![collection]!["emissionFinished"]!;
 
         Assert.Equal(("https://kappali.example.test/hooks", "invented-secret", "active"), (Text(hook, "url"), Text(hook, "headers", "x-api-key"), Text(hook, "status")));
     }
@@ -804,7 +804,7 @@ public class AlanubeProviderTest
 
         // Assert
         var patch = alanube.Calls.Single(x => x.Method == HttpMethod.Patch);
-        var hook = alanube.LastBody.GetProperty("webhooks").GetProperty("invoices").GetProperty("emissionFinished");
+        var hook = alanube.LastBody["webhooks"]!["invoices"]!["emissionFinished"]!;
 
         Assert.Equal(($"/e-provider/col/v1/companies/{FakeAlanube.CompanyId}", "invented-secret", 0), (patch.PathAndQuery, Text(hook, "headers", "x-api-key"), alanube.Calls.Count(x => x.Method == HttpMethod.Post)));
     }
@@ -850,7 +850,7 @@ public class AlanubeProviderTest
 
         // Assert
         var patch = alanube.Calls.Single();
-        var hook = alanube.LastBody.GetProperty("webhooks").GetProperty("equivalentDocuments").GetProperty("emissionFinished");
+        var hook = alanube.LastBody["webhooks"]!["equivalentDocuments"]!["emissionFinished"]!;
 
         Assert.Equal((HttpMethod.Patch, $"/e-provider/col/v1/companies/{FakeAlanube.CompanyId}", "https://kappali.example.test/hooks", "invented-secret"), (patch.Method, patch.PathAndQuery, Text(hook, "url"), Text(hook, "headers", "x-api-key")));
     }
@@ -1064,7 +1064,7 @@ public class AlanubeProviderTest
         var patch = alanube.Calls.Single();
         var body = alanube.LastBody;
 
-        Assert.Equal((HttpMethod.Patch, $"/e-provider/col/v1/companies/{FakeAlanube.CompanyId}", "O-13;O-23", "01", false, false, false), (patch.Method, patch.PathAndQuery, Text(body, "regimeCode"), Text(body, "taxCode", "id"), body.TryGetProperty("identification", out _), body.TryGetProperty("name", out _), body.TryGetProperty("webhooks", out _)));
+        Assert.Equal((HttpMethod.Patch, $"/e-provider/col/v1/companies/{FakeAlanube.CompanyId}", "O-13;O-23", "01", false, false, false), (patch.Method, patch.PathAndQuery, Text(body, "regimeCode"), Text(body, "taxCode", "id"), body["identification"] is not null, body["name"] is not null, body["webhooks"] is not null));
     }
 
     [Fact]

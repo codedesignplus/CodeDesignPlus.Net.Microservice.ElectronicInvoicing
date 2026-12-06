@@ -118,7 +118,7 @@ public class GetIssuerOptionsQueryHandlerTest
     public async Task Handle_CountryWithoutElectronicInvoicing_ThrowsCountryWithoutElectronicInvoicing()
     {
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler(Fakes.Options()).Handle(new GetIssuerOptionsQuery("PE"), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler(Fakes.Options()).Handle(new GetIssuerOptionsQuery("PE"), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.CountryWithoutElectronicInvoicing.GetCode(), exception.Code);
@@ -133,7 +133,7 @@ public class GetIssuerOptionsQueryHandlerTest
         options.Routing["MX"] = ["Other"];
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler(options).Handle(new GetIssuerOptionsQuery(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler(options).Handle(new GetIssuerOptionsQuery(), CancellationToken.None));
 
         // Assert
         Assert.Equal(AppErrors.IssuerCountryIsRequired.GetCode(), exception.Code);

@@ -33,7 +33,7 @@ public sealed class FakeAlanube : HttpMessageHandler, IHttpClientFactory
 
     public IEnumerable<Request> Downloads => requests.Where(x => x.Authority == FilesHost);
 
-    public JsonElement LastBody => JsonDocument.Parse(requests.Last(x => x.Body is not null).Body!).RootElement;
+    public JToken LastBody => AlanubeJson.Parse(requests.Last(x => x.Body is not null).Body!);
 
     public static AlanubeOptions Options() => new()
     {
@@ -171,7 +171,7 @@ public static class AlanubeAnswers
 
     public static string List(params string[] documents)
     {
-        var inner = documents.Select(x => JsonDocument.Parse(x).RootElement.GetProperty("invoice").GetRawText());
+        var inner = documents.Select(x => AlanubeJson.Parse(x)["invoice"]!.ToString(Formatting.None));
 
         return $$"""{ "metadata": { "from": "", "to": "", "results_count": {{documents.Length}} }, "invoices": [ {{string.Join(',', inner)}} ] }""";
     }

@@ -1,5 +1,5 @@
 using System.IO;
-using System.Text.Json;
+using Newtonsoft.Json.Linq;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Numbering;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Quotas;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.ElectronicDocument.Commands.IssueElectronicDocument;
@@ -94,7 +94,7 @@ public class BuyerCheckDigitTest
         Resolves(Content("31", number, checkDigit));
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => IssueHandler().Handle(Issue(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await IssueHandler().Handle(Issue(), CancellationToken.None));
 
         // Assert
         Assert.Equal((code, Layer.Domain), (exception.Code, exception.Layer));
@@ -169,7 +169,7 @@ public class BuyerCheckDigitTest
         Resolves(Content("31", number, checkDigit));
 
         // Act
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => RetryHandler().Handle(new RetryElectronicDocumentCommand(document.Id, null, Input()), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await RetryHandler().Handle(new RetryElectronicDocumentCommand(document.Id, null, Input()), CancellationToken.None));
 
         // Assert
         Assert.Equal((code, ElectronicDocumentStatus.Rejected), (exception.Code, document.Status));
@@ -271,16 +271,16 @@ public class BuyerCheckDigitTest
 
         var path = Path.Combine(root.FullName, "src", "entrypoints", $"CodeDesignPlus.Net.Microservice.ElectronicInvoicing.{entrypoint}", "appsettings.json");
 
-        using var settings = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var settings = JObject.Parse(File.ReadAllText(path), new JsonLoadSettings { CommentHandling = CommentHandling.Ignore });
 
-        var section = settings.RootElement.GetProperty(ElectronicInvoicingOptions.Section);
+        var section = settings[ElectronicInvoicingOptions.Section]!;
 
         // Act
         var options = new ElectronicInvoicingOptions
         {
-            CheckDigitDocumentTypes = [.. section.GetProperty(nameof(ElectronicInvoicingOptions.CheckDigitDocumentTypes)).EnumerateArray().Select(x => x.GetString()!)],
-            BuyerCheckDigitDocumentTypes = [.. section.GetProperty(nameof(ElectronicInvoicingOptions.BuyerCheckDigitDocumentTypes)).EnumerateArray().Select(x => x.GetString()!)],
-            CheckDigitWeights = [.. section.GetProperty(nameof(ElectronicInvoicingOptions.CheckDigitWeights)).EnumerateArray().Select(x => x.GetInt32())]
+            CheckDigitDocumentTypes = [.. section[nameof(ElectronicInvoicingOptions.CheckDigitDocumentTypes)]!.Select(x => x.Value<string>()!)],
+            BuyerCheckDigitDocumentTypes = [.. section[nameof(ElectronicInvoicingOptions.BuyerCheckDigitDocumentTypes)]!.Select(x => x.Value<string>()!)],
+            CheckDigitWeights = [.. section[nameof(ElectronicInvoicingOptions.CheckDigitWeights)]!.Select(x => x.Value<int>())]
         };
         var rules = options.ToBuyerCheckDigitRules();
 

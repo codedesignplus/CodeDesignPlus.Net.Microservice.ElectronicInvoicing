@@ -1,11 +1,12 @@
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The electronic documents of the platform's own issuer: the same actions as <see cref="ElectronicDocumentController"/>,
-/// without depending on the tenant of the session.
+/// Electronic documents of the platform: the invoices the company that runs the platform issues for what it sells, with
+/// their status before the tax authority (in Colombia, the DIAN).
 /// </summary>
 /// <remarks>
-/// Its own controller so the RBAC grants it apart, to whoever runs the platform.
+/// The same operations as the electronic documents of a tenant, on the platform's own issuer. They do not depend on the
+/// tenant of the session and are granted only to whoever runs the platform.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]

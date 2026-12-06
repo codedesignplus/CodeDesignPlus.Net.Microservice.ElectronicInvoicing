@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
-using System.Text.Json;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Infrastructure.Services.Simulated;
 
@@ -16,8 +15,6 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Infrastructure.Ser
 /// </remarks>
 public sealed class SimulatedTexts
 {
-    private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
-
     private static readonly ConcurrentDictionary<string, SimulatedTexts?> Loaded = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -311,6 +308,14 @@ public sealed class SimulatedTexts
 
         using var stream = assembly.GetManifestResourceStream(name);
 
-        return stream is null ? null : System.Text.Json.JsonSerializer.Deserialize<SimulatedTexts>(stream, Json);
+        if (stream is null)
+        {
+            return null;
+        }
+
+        using var reader = new StreamReader(stream);
+
+        // Newtonsoft reads the keys without minding the case, like the camel case of the resource.
+        return JsonSerializer.Deserialize<SimulatedTexts>(reader.ReadToEnd());
     }
 }

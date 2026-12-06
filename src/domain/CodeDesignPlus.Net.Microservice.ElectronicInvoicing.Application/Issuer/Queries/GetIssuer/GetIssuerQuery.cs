@@ -11,7 +11,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Issuer
 /// </summary>
 /// <param name="Tenant">The tenant; null for the tenant of the user.</param>
 /// <param name="PlatformIssuer">Whether the platform's issuer is asked for; naming a tenant as well is refused (error 218).</param>
-public record GetIssuerQuery(Guid? Tenant = null, bool PlatformIssuer = false) : IRequest<IssuerDto?>;
+public record GetIssuerQuery(Guid? Tenant = null, bool PlatformIssuer = false) : IQuery<IssuerDto?>;
 
 /// <summary>
 /// Handles <see cref="GetIssuerQuery"/>.
@@ -24,7 +24,7 @@ public record GetIssuerQuery(Guid? Tenant = null, bool PlatformIssuer = false) :
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
 /// <param name="profiles">The histories of fiscal data managed from outside the issuers.</param>
-public class GetIssuerQueryHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IQuotaGate quotas, ITestProviderGrantRepository grants, IUserContext user, IClock clock, IOptions<ElectronicInvoicingOptions> options, IManagedFiscalProfileRepository profiles) : IRequestHandler<GetIssuerQuery, IssuerDto?>
+public class GetIssuerQueryHandler(IIssuerRepository issuers, IElectronicInvoiceProviderFactory factory, IQuotaGate quotas, ITestProviderGrantRepository grants, IUserContext user, IClock clock, IOptions<ElectronicInvoicingOptions> options, IManagedFiscalProfileRepository profiles) : IQueryHandler<GetIssuerQuery, IssuerDto?>
 {
     /// <summary>
     /// Reads the issuer.
@@ -32,7 +32,7 @@ public class GetIssuerQueryHandler(IIssuerRepository issuers, IElectronicInvoice
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The issuer, or null when the tenant has none registered.</returns>
-    public async Task<IssuerDto?> Handle(GetIssuerQuery request, CancellationToken cancellationToken)
+    public async ValueTask<IssuerDto?> Handle(GetIssuerQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

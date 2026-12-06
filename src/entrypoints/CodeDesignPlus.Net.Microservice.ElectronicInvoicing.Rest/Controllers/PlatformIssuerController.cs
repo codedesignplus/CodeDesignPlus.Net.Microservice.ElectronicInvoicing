@@ -1,11 +1,12 @@
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Rest.Controllers;
 
 /// <summary>
-/// The platform's own issuer (the company that runs the platform and invoices what it sells): the same actions as
-/// <see cref="IssuerController"/>, without depending on the tenant of the session.
+/// Platform issuer: the company that runs the platform as it issues electronic documents for what it sells, with its
+/// fiscal data, its technology provider, its mandate and its enablement before the tax authority.
 /// </summary>
 /// <remarks>
-/// Its own controller so the RBAC grants it apart, to whoever runs the platform.
+/// The same operations as the issuer of a tenant, on the platform's own issuer. They do not depend on the tenant of the
+/// session and are granted only to whoever runs the platform.
 /// </remarks>
 /// <param name="mediator">Mediator that sends the commands and queries.</param>
 [Route("api/[controller]")]

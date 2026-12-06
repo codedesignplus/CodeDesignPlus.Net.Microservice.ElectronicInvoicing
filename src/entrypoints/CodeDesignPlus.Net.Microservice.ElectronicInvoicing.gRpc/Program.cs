@@ -6,7 +6,7 @@ using CodeDesignPlus.Net.Microservice.Commons.EntryPoints.gRpc.Interceptors;
 using CodeDesignPlus.Net.Microservice.Commons.EntryPoints.Rest.Middlewares;
 using CodeDesignPlus.Net.Microservice.Commons.FluentValidation;
 using CodeDesignPlus.Net.Microservice.Commons.HealthChecks;
-using CodeDesignPlus.Net.Microservice.Commons.MediatR;
+using CodeDesignPlus.Net.Microservice.Commons.Mediation;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.gRpc.Services;
 using CodeDesignPlus.Net.Mongo.Extensions;
 using CodeDesignPlus.Net.Observability.Extensions;
@@ -36,7 +36,12 @@ builder.Services.AddGrpcReflection();
 
 builder.Services.AddVault(builder.Configuration);
 builder.Services.AddMapster();
-builder.Services.AddMediatR<CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Startup>();
+builder.Services.AddMediator(options =>
+{
+    options.ServiceLifetime = ServiceLifetime.Scoped;
+    options.Assemblies = [typeof(CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Startup)];
+});
+builder.Services.AddMediatorPipelines();
 builder.Services.AddFluentValidation<CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Startup>();
 
 builder.Services.AddMongo<CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Infrastructure.Startup>(builder.Configuration);
