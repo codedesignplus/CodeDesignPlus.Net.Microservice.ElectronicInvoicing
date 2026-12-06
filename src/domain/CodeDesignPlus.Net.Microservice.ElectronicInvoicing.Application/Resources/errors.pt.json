@@ -28,6 +28,11 @@
     "226": "Informe o país do emissor: este serviço fatura em mais de um.",
     "227": "Esse país não tem faturamento eletrônico configurado.",
     "228": "Falta o regime tributário do emissor: envie-o, ou declare-o primeiro onde ele é decidido.",
-    "229": "Os dados fiscais que o emissor deve seguir ainda não chegaram: declare primeiro se a organização é responsável pelo IVA."
+    "229": "Os dados fiscais que o emissor deve seguir ainda não chegaram: declare primeiro se a organização é responsável pelo IVA.",
+    "230": "O provedor {0} não tem um plano registrado: registre-o antes de usá-lo.",
+    "231": "O provedor {0} já tem um plano registrado: atualize-o em vez de registrá-lo de novo.",
+    "232": "Nenhum plano de provedor está registrado: registre o plano contratado com o provedor.",
+    "233": "Não foi possível resolver o fuso horário do emissor.",
+    "234": "Há mais de um plano de provedor registrado: informe o provedor do plano."
   }
 }

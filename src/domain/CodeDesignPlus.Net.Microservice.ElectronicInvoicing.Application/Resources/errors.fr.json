@@ -28,6 +28,11 @@
     "226": "Indiquez le pays de l'émetteur : ce service facture dans plus d'un pays.",
     "227": "Ce pays n'a pas de facturation électronique configurée.",
     "228": "Le régime fiscal de l'émetteur manque : envoyez-le, ou déclarez-le d'abord là où il se décide.",
-    "229": "Les données fiscales que l'émetteur doit suivre ne sont pas encore arrivées : déclarez d'abord si l'organisation est redevable de la TVA."
+    "229": "Les données fiscales que l'émetteur doit suivre ne sont pas encore arrivées : déclarez d'abord si l'organisation est redevable de la TVA.",
+    "230": "Le fournisseur {0} n'a pas de forfait enregistré : enregistrez-le avant de l'utiliser.",
+    "231": "Le fournisseur {0} a déjà un forfait enregistré : mettez-le à jour au lieu de l'enregistrer à nouveau.",
+    "232": "Aucun forfait de fournisseur n'est enregistré : enregistrez le forfait souscrit auprès du fournisseur.",
+    "233": "Le fuseau horaire de l'émetteur n'a pas pu être résolu.",
+    "234": "Plus d'un forfait de fournisseur est enregistré : indiquez le fournisseur du forfait."
   }
 }

@@ -44,18 +44,20 @@ public interface IQuotaGate
 /// </summary>
 /// <remarks>
 /// The platform's issuer does not read license attributes: its allowance is the fixed reservation of the configuration
-/// for the period of the contract with the provider, applied on every reservation.
+/// for the period of the contract with its provider (<see cref="ProviderPlanAggregate"/>), applied on every reservation.
 /// </remarks>
 /// <param name="repository">The repository of the quotas.</param>
+/// <param name="plans">The plans of the providers, for the period of the platform's allowance.</param>
 /// <param name="availability">Says whether the issuer can issue, for whoever listens.</param>
 /// <param name="options">The options of the service.</param>
-public sealed class QuotaGate(IDocumentQuotaRepository repository, IIssuingAvailabilityAnnouncer availability, IOptions<ElectronicInvoicingOptions> options) : IQuotaGate
+public sealed class QuotaGate(IDocumentQuotaRepository repository, IProviderPlans plans, IIssuingAvailabilityAnnouncer availability, IOptions<ElectronicInvoicingOptions> options) : IQuotaGate
 {
     /// <inheritdoc/>
     public async Task<IReadOnlyList<IDomainEvent>> ReserveAsync(Guid tenant, ElectronicDocumentType type, Instant now, CancellationToken cancellationToken)
     {
         var settings = options.Value;
         var needsRoom = !DocumentContent.IsNote(type);
+        var plan = await PlatformAllowance.PlanOfAsync(plans, tenant, cancellationToken);
         DocumentQuotaAggregate? saved = null;
         var hadRoom = false;
 
@@ -65,7 +67,7 @@ public sealed class QuotaGate(IDocumentQuotaRepository repository, IIssuingAvail
             {
                 quota.GetAndClearEvents();
 
-                PlatformAllowance.Apply(quota, tenant, settings, now);
+                PlatformAllowance.Apply(quota, tenant, plan, settings, now);
 
                 hadRoom = quota.HasRoomAt(now);
 
@@ -123,32 +125,47 @@ public sealed class QuotaGate(IDocumentQuotaRepository repository, IIssuingAvail
     public async Task<DocumentQuotaAggregate?> FindAsync(Guid tenant, CancellationToken cancellationToken)
     {
         var quota = await repository.FindAsync<DocumentQuotaAggregate>(DocumentQuotaAggregate.IdFor(tenant), cancellationToken);
+        var plan = await PlatformAllowance.PlanOfAsync(plans, tenant, cancellationToken);
 
-        return PlatformAllowance.Refresh(quota, tenant, options.Value, SystemClock.Instance.GetCurrentInstant());
+        return PlatformAllowance.Refresh(quota, tenant, plan, options.Value, SystemClock.Instance.GetCurrentInstant());
     }
 }
 
 /// <summary>
 /// The fixed allowance of the platform's issuer, which does not come from a license: it is the reservation of the
-/// configuration for the period of the contract with the provider.
+/// configuration for the period of the contract with its provider.
 /// </summary>
 public static class PlatformAllowance
 {
+    /// <summary>
+    /// The plan that bounds the allowance of a tenant: the one of the provider of the platform's issuer for the platform,
+    /// none for a tenant.
+    /// </summary>
+    /// <param name="plans">The plans of the providers.</param>
+    /// <param name="tenant">The tenant of the quota.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The plan; null for a tenant, while the platform's issuer is not registered or while its provider has no plan.</returns>
+    public static Task<ProviderPlanAggregate?> PlanOfAsync(IProviderPlans plans, Guid tenant, CancellationToken cancellationToken)
+    {
+        return PlatformScope.Owns(tenant) ? plans.OfPlatformIssuerAsync(cancellationToken) : Task.FromResult<ProviderPlanAggregate?>(null);
+    }
+
     /// <summary>
     /// Applies the fixed allowance to the quota of the platform's issuer; the quota of a tenant is left as it is.
     /// </summary>
     /// <param name="quota">The quota.</param>
     /// <param name="tenant">The tenant of the quota.</param>
+    /// <param name="plan">The plan of the provider of the platform's issuer; null while that issuer is not registered or its provider has no plan, which gives no new allowance: the quota keeps the one it had, and without any the invoices of the platform find no room (<c>109</c>) while its notes still go.</param>
     /// <param name="settings">The options of the service.</param>
     /// <param name="now">The current instant.</param>
-    public static void Apply(DocumentQuotaAggregate quota, Guid tenant, ElectronicInvoicingOptions settings, Instant now)
+    public static void Apply(DocumentQuotaAggregate quota, Guid tenant, ProviderPlanAggregate? plan, ElectronicInvoicingOptions settings, Instant now)
     {
-        if (!PlatformScope.Owns(tenant))
+        if (!PlatformScope.Owns(tenant) || plan is null)
         {
             return;
         }
 
-        quota.ApplyPlatformAllowance(settings.PlatformIssuer.ReservedDocuments, settings.ProviderPlan.From, settings.ProviderPlan.Until, now, settings.SystemUser);
+        quota.ApplyPlatformAllowance(settings.PlatformIssuer.ReservedDocuments, plan.From(), plan.Until(), now, settings.SystemUser);
     }
 
     /// <summary>
@@ -156,10 +173,11 @@ public static class PlatformAllowance
     /// </summary>
     /// <param name="quota">The stored quota, or null when the tenant never had one.</param>
     /// <param name="tenant">The tenant of the quota.</param>
+    /// <param name="plan">The plan of the provider of the platform's issuer; null while that issuer is not registered or its provider has no plan.</param>
     /// <param name="settings">The options of the service.</param>
     /// <param name="now">The current instant.</param>
     /// <returns>The quota, or null when a tenant never had one.</returns>
-    public static DocumentQuotaAggregate? Refresh(DocumentQuotaAggregate? quota, Guid tenant, ElectronicInvoicingOptions settings, Instant now)
+    public static DocumentQuotaAggregate? Refresh(DocumentQuotaAggregate? quota, Guid tenant, ProviderPlanAggregate? plan, ElectronicInvoicingOptions settings, Instant now)
     {
         if (!PlatformScope.Owns(tenant))
         {
@@ -168,7 +186,7 @@ public static class PlatformAllowance
 
         quota ??= DocumentQuotaAggregate.CreateEmpty(tenant, settings.SystemUser);
 
-        Apply(quota, tenant, settings, now);
+        Apply(quota, tenant, plan, settings, now);
 
         return quota;
     }

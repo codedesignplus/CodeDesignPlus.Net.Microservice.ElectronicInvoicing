@@ -236,6 +236,20 @@ public class WatchNumberingRangesCommandHandlerTest
     }
 
     [Fact]
+    public async Task Handle_RangeWhoseIssuerIsGone_FailsTheRoundWithoutLookingAtItOnAnotherCalendar()
+    {
+        // Arrange: the range is almost used up, but its issuer, whose time zone says which day it is, is not found.
+        documents.Setup(x => x.FindHighestConsecutiveAsync(issuer.Id, ElectronicDocumentType.Invoice, "SETP", 990000000, 995000000, It.IsAny<CancellationToken>())).ReturnsAsync(994999000L);
+        issuers.Setup(x => x.FindAsync<IssuerAggregate>(issuer.Id, It.IsAny<CancellationToken>())).ReturnsAsync((IssuerAggregate)null!);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => handler.Handle(new WatchNumberingRangesCommand(), CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.Equal((true, 0), (exception is InvalidOperationException, pubsub.Published().Count()));
+    }
+
+    [Fact]
     public async Task Handle_NoDocumentInTheRange_AnnouncesNothing()
     {
         // Act

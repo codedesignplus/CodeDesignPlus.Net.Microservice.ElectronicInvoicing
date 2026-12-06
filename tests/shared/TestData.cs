@@ -1,3 +1,4 @@
+using CodeDesignPlus.Net.ValueObjects.Financial;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.Enums;
 using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.ValueObjects;
@@ -67,6 +68,24 @@ public static class TestData
     public static CheckDigitRules CheckDigitRules() => new(["31"], [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71]);
 
     public static IssuerMandate Mandate() => new("1.0", Now, User, null);
+
+    /// <summary>
+    /// A plan like the contract with Alanube: 3,000 documents a month and the overage by tiers, in centavos of COP, in the
+    /// calendar of Bogota.
+    /// </summary>
+    public static ProviderPlanTerms PlanTerms(LocalDate? validFrom = null, LocalDate? validUntil = null, int expiryNoticeDays = 30) => new(
+        3_000,
+        "America/Bogota",
+        validFrom ?? new LocalDate(2026, 11, 1),
+        validUntil ?? new LocalDate(2027, 11, 1),
+        [new(200_000, Money.FromLong(1_400, "COP")), new(500_000, Money.FromLong(1_000, "COP")), new(1_000_000, Money.FromLong(600, "COP")), new(null, Money.FromLong(400, "COP"))],
+        [70, 90, 100],
+        expiryNoticeDays);
+
+    /// <summary>
+    /// The registered plan of a provider, with <see cref="PlanTerms"/>.
+    /// </summary>
+    public static ProviderPlanAggregate ProviderPlan(string provider = "Simulated", LocalDate? validFrom = null, LocalDate? validUntil = null, int expiryNoticeDays = 30) => ProviderPlanAggregate.Register(provider, PlanTerms(validFrom, validUntil, expiryNoticeDays), User, Now);
 
     public static IssuerAggregate RegisteredIssuer(string provider = "Simulated", Guid? tenant = null) => IssuerAggregate.Register(tenant ?? Tenant, FiscalData(), provider, User, CheckDigitRules());
 

@@ -113,8 +113,8 @@ public class ApplyLicenseQuotaCommandHandler(IDocumentQuotaRepository repository
 }
 
 /// <summary>
-/// The round of the watch of the provider's plan: counts the documents of the current month, with its overage and its
-/// estimated cost, and announces the thresholds crossed and the end of the contract.
+/// The round of the watch of the providers' plans: counts the documents of the current month of each registered plan,
+/// with its overage and its estimated cost, and announces the thresholds crossed and the end of the contract.
 /// </summary>
 public record WatchProviderPlanCommand : ICommand<long>;
 
@@ -122,47 +122,59 @@ public record WatchProviderPlanCommand : ICommand<long>;
 /// Handles <see cref="WatchProviderPlanCommand"/>.
 /// </summary>
 /// <remarks>
-/// The plan includes documents per calendar month that do not carry over, so each month has its own usage. The round
-/// also counts again the previous month while its last count is older than its end: the documents validated in its last
-/// hours are not lost from its total. Going over the included documents never blocks: it is only announced.
+/// Each plan includes documents per calendar month, in the calendar of its provider, that do not carry over, so each
+/// month has its own usage. The round also counts again the previous month while its last count is older than its end:
+/// the documents validated in its last hours are not lost from its total. Going over the included documents never
+/// blocks: it is only announced. Without any plan registered the round fails with <c>232</c> instead of watching
+/// nothing in silence.
 /// </remarks>
-/// <param name="meter">Measures a month of the plan.</param>
+/// <param name="plans">The repository of the plans.</param>
+/// <param name="meter">Measures a month of a plan.</param>
 /// <param name="usages">The repository of the usage of the plans.</param>
 /// <param name="pubsub">The bus.</param>
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
-public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProviderPlanUsageRepository usages, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<WatchProviderPlanCommand, long>
+public class WatchProviderPlanCommandHandler(IProviderPlanRepository plans, IProviderPlanMeter meter, IProviderPlanUsageRepository usages, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : ICommandHandler<WatchProviderPlanCommand, long>
 {
     /// <summary>
     /// Runs the watch.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The documents of the current month; zero when the contract does not cover it.</returns>
+    /// <returns>The documents of the current month of every plan; zero for a plan whose contract does not cover it.</returns>
+    /// <exception cref="Exceptions.CodeDesignPlusException">Thrown with <c>232</c> when no plan is registered.</exception>
     public async ValueTask<long> Handle(WatchProviderPlanCommand request, CancellationToken cancellationToken)
     {
-        var plan = options.Value.ProviderPlan;
+        var registered = await plans.FindAllAsync(cancellationToken);
+
+        ApplicationGuard.IsTrue(registered.Count == 0, Errors.NoProviderPlanRegistered);
+
         var now = clock.GetCurrentInstant();
-        var month = plan.MonthOf(now);
+        var used = 0L;
 
-        await CloseAsync(month.PlusMonths(-1), now, cancellationToken);
-
-        var current = await meter.MeasureAsync(month, cancellationToken);
-
-        if (current is null)
+        foreach (var plan in registered)
         {
-            return 0;
+            var month = plan.MonthOf(now);
+
+            await CloseAsync(plan, month.PlusMonths(-1), now, cancellationToken);
+
+            var current = await meter.MeasureAsync(plan, month, cancellationToken);
+
+            if (current is null)
+            {
+                continue;
+            }
+
+            await RecordAsync(plan, current, now, cancellationToken);
+
+            used += current.Used;
         }
 
-        await RecordAsync(current, now, cancellationToken);
-
-        return current.Used;
+        return used;
     }
 
-    private async Task CloseAsync(LocalDate month, Instant now, CancellationToken cancellationToken)
+    private async Task CloseAsync(ProviderPlanAggregate plan, LocalDate month, Instant now, CancellationToken cancellationToken)
     {
-        var plan = options.Value.ProviderPlan;
-
         if (plan.PeriodOf(month) is not { } period)
         {
             return;
@@ -175,18 +187,17 @@ public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProvider
             return;
         }
 
-        var measured = await meter.MeasureAsync(month, cancellationToken);
+        var measured = await meter.MeasureAsync(plan, month, cancellationToken);
 
         if (measured is not null)
         {
-            await RecordAsync(measured, now, cancellationToken);
+            await RecordAsync(plan, measured, now, cancellationToken);
         }
     }
 
-    private async Task RecordAsync(ProviderPlanMonth measured, Instant now, CancellationToken cancellationToken)
+    private async Task RecordAsync(ProviderPlanAggregate plan, ProviderPlanMonth measured, Instant now, CancellationToken cancellationToken)
     {
         var settings = options.Value;
-        var plan = settings.ProviderPlan;
         ProviderPlanUsageAggregate? saved = null;
 
         await usages.UpdateWithRetryAsync(
@@ -194,7 +205,7 @@ public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProvider
             usage =>
             {
                 usage.GetAndClearEvents();
-                usage.Record(measured.Used, measured.IncludedDocuments, plan.Tiers(), plan.Until, plan.AlertPercentages, Duration.FromTimeSpan(plan.ExpiryNotice), now, settings.SystemUser);
+                usage.Record(measured.Used, plan, now, settings.SystemUser);
 
                 saved = usage;
 
@@ -212,18 +223,19 @@ public class WatchProviderPlanCommandHandler(IProviderPlanMeter meter, IProvider
 }
 
 /// <summary>
-/// How a calendar month of the provider's plan stands, for whoever runs the platform.
+/// How a calendar month of the plan of a provider stands, for whoever runs the platform.
 /// </summary>
-/// <param name="Month">Any day of the month; the current month when it is null.</param>
-public record GetProviderPlanMonthQuery(LocalDate? Month) : IQuery<ProviderPlanMonth?>;
+/// <param name="Provider">The code of the provider; null for the only plan registered.</param>
+/// <param name="Month">Any day of the month; the current month in the calendar of the plan when it is null.</param>
+public record GetProviderPlanMonthQuery(string? Provider, LocalDate? Month) : IQuery<ProviderPlanMonth?>;
 
 /// <summary>
 /// Handles <see cref="GetProviderPlanMonthQuery"/>: measures the month now, without waiting for the watch job.
 /// </summary>
-/// <param name="meter">Measures a month of the plan.</param>
+/// <param name="plans">The plans of the providers.</param>
+/// <param name="meter">Measures a month of a plan.</param>
 /// <param name="clock">The clock.</param>
-/// <param name="options">The options of the service.</param>
-public class GetProviderPlanMonthQueryHandler(IProviderPlanMeter meter, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IQueryHandler<GetProviderPlanMonthQuery, ProviderPlanMonth?>
+public class GetProviderPlanMonthQueryHandler(IProviderPlans plans, IProviderPlanMeter meter, IClock clock) : IQueryHandler<GetProviderPlanMonthQuery, ProviderPlanMonth?>
 {
     /// <summary>
     /// Measures the month.
@@ -231,12 +243,15 @@ public class GetProviderPlanMonthQueryHandler(IProviderPlanMeter meter, IClock c
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How the month stands; null when the contract does not cover it.</returns>
+    /// <exception cref="Exceptions.CodeDesignPlusException">Thrown with <c>230</c> when the provider has no plan, with
+    /// <c>232</c> when none is registered and with <c>234</c> when several are and the provider is not named.</exception>
     public async ValueTask<ProviderPlanMonth?> Handle(GetProviderPlanMonthQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
-        var month = request.Month ?? options.Value.ProviderPlan.MonthOf(clock.GetCurrentInstant());
+        var plan = await plans.ResolveAsync(request!.Provider, cancellationToken);
+        var month = request.Month ?? plan.MonthOf(clock.GetCurrentInstant());
 
-        return await meter.MeasureAsync(month, cancellationToken);
+        return await meter.MeasureAsync(plan, month, cancellationToken);
     }
 }

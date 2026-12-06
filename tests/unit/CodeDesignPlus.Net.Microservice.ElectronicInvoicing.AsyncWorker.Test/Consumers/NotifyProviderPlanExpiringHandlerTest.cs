@@ -39,14 +39,13 @@ public class NotifyProviderPlanExpiringHandlerTest
     private NotifyProviderPlanExpiringHandler Handler(Guid? role = null, string mailbox = Mailbox) => new(
         inbox.Object, pubSub.Object,
         MsOptions.Create(new PlatformNoticeOptions { PlatformAdministratorRole = role ?? PlatformRole, OperationsMailbox = mailbox, EmailTemplate = "Notice" }),
-        MsOptions.Create(new ElectronicInvoicingOptions { ProviderPlan = new ProviderPlanOptions { TimeZoneId = "America/Bogota" } }),
         Mock.Of<ILogger<NotifyProviderPlanExpiringHandler>>());
 
     /// <summary>
     /// The window of 30 days opens at 00:00 of 5 October in Bogotá and the round of 00:15 raises it.
     /// </summary>
-    private static ProviderPlanExpiringDomainEvent Expiring(Instant? occurredAt = null, Instant? validUntil = null, Guid? eventId = null) => new(
-        UsageId, "Alanube", 120, 3000, validUntil ?? ContractEnd,
+    private static ProviderPlanExpiringDomainEvent Expiring(Instant? occurredAt = null, Instant? validUntil = null, Guid? eventId = null, string timeZone = "America/Bogota") => new(
+        UsageId, "Alanube", 120, 3000, validUntil ?? ContractEnd, timeZone,
         eventId: eventId ?? Guid.NewGuid(), occurredAt: occurredAt ?? Instant.FromUtc(2027, 10, 5, 5, 15));
 
     [Fact]
@@ -149,5 +148,15 @@ public class NotifyProviderPlanExpiringHandlerTest
 
         // Assert
         Assert.IsType<InvalidOperationException>(exception);
+    }
+
+    [Fact]
+    public async Task HandleAsync_EventWithoutTheTimeZoneOfThePlan_FailsWithoutNotifyingOnAnotherCalendar()
+    {
+        // Act
+        var exception = await Record.ExceptionAsync(() => Handler().HandleAsync(Expiring(timeZone: null!), CancellationToken.None));
+
+        // Assert
+        Assert.Equal((true, 0, 0), (exception is InvalidOperationException, notifications.Count, emails.Count));
     }
 }

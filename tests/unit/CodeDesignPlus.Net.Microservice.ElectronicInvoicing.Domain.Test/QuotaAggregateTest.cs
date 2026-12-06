@@ -216,13 +216,11 @@ public class ProviderPlanUsageAggregateTest
 
     private static readonly Instant ContractEnd = Instant.FromUtc(2027, 11, 4, 5, 0);
 
-    private static readonly OverageTier[] Tiers = [new(200_000, 1_400), new(500_000, 1_000), new(1_000_000, 600), new(null, 400)];
-
-    private static readonly int[] Alerts = [70, 90, 100];
-
     private static ProviderPlanUsageAggregate Usage() => ProviderPlanUsageAggregate.Start("Alanube", November, MonthStart, MonthEnd, "COP", TestData.SystemUser);
 
-    private static void Record(ProviderPlanUsageAggregate usage, long used, Instant? now = null) => usage.Record(used, 3_000, Tiers, ContractEnd, Alerts, Duration.FromDays(30), now ?? TestData.Now, TestData.SystemUser);
+    private static readonly ProviderPlanAggregate Plan = TestData.ProviderPlan("Alanube", new LocalDate(2026, 11, 4), new LocalDate(2027, 11, 4));
+
+    private static void Record(ProviderPlanUsageAggregate usage, long used, Instant? now = null) => usage.Record(used, Plan, now ?? TestData.Now, TestData.SystemUser);
 
     [Fact]
     public void Record_CrossingThresholds_AnnouncesEachOnceInTheMonth()

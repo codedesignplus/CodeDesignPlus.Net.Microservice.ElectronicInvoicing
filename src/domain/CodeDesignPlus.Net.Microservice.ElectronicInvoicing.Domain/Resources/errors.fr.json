@@ -69,6 +69,15 @@
     "166": "Les données fiscales que l'émetteur doit suivre contiennent deux versions qui s'appliquent à partir du même jour : n'en envoyez qu'une par jour.",
     "167": "La version qui s'applique à partir du {0} contient la responsabilité {1}, qui ne fait pas partie de celles décidées en dehors de l'émetteur.",
     "168": "L'émetteur de la plateforme ne suit pas de données fiscales décidées en dehors de lui : ses données fiscales se modifient sur son écran.",
-    "169": "Le code qui indique pourquoi le fournisseur n'a pas accepté les données fiscales de l'émetteur est requis."
+    "169": "Le code qui indique pourquoi le fournisseur n'a pas accepté les données fiscales de l'émetteur est requis.",
+    "170": "Le forfait du fournisseur doit inclure au moins un document par mois.",
+    "171": "Le fuseau horaire du calendrier du fournisseur n'est pas un fuseau IANA valide.",
+    "172": "Le contrat avec le fournisseur doit se terminer après le jour où il commence.",
+    "173": "Le forfait du fournisseur a besoin d'au moins une tranche avec le prix des documents au-delà des documents inclus.",
+    "174": "Chaque tranche du forfait a besoin d'un prix qui ne soit pas négatif, dans une devise valide.",
+    "175": "Toutes les tranches du forfait doivent avoir leur prix dans la même devise.",
+    "176": "Chaque tranche du forfait doit se terminer après les documents inclus et après la tranche précédente ; seule la dernière peut ne pas avoir de fin.",
+    "177": "Les seuils du forfait doivent être des pourcentages entre 1 et 100.",
+    "178": "Les jours de préavis avant la fin du contrat ne peuvent pas être négatifs."
   }
 }

@@ -69,6 +69,15 @@
     "166": "La condición fiscal que debe seguir el emisor trae dos versiones que rigen desde el mismo día: envía una sola por día.",
     "167": "La versión que rige desde el {0} trae la responsabilidad {1}, que no está entre las que se deciden fuera del emisor.",
     "168": "El emisor de la plataforma no sigue una condición fiscal decidida fuera de él: sus datos fiscales se editan en su pantalla.",
-    "169": "Falta el código que dice por qué el proveedor no aceptó los datos fiscales del emisor."
+    "169": "Falta el código que dice por qué el proveedor no aceptó los datos fiscales del emisor.",
+    "170": "El plan del proveedor debe incluir al menos un documento al mes.",
+    "171": "La zona horaria del calendario del proveedor no es una zona IANA válida.",
+    "172": "El contrato con el proveedor debe terminar después del día en que empieza.",
+    "173": "El plan del proveedor necesita al menos un tramo con el precio de los documentos que pasan de los incluidos.",
+    "174": "Cada tramo del plan necesita un precio que no sea negativo, en una moneda válida.",
+    "175": "Todos los tramos del plan deben tener el precio en la misma moneda.",
+    "176": "Cada tramo del plan debe terminar después de los documentos incluidos y del tramo anterior; solo el último puede no tener fin.",
+    "177": "Los umbrales del plan deben ser porcentajes entre 1 y 100.",
+    "178": "Los días de aviso antes del fin del contrato no pueden ser negativos."
   }
 }

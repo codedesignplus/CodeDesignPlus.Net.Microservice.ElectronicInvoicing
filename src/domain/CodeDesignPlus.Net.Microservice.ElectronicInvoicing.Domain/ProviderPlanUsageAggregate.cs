@@ -130,25 +130,26 @@ public class ProviderPlanUsageAggregate(Guid id) : AggregateRootBase(id), IVersi
     /// and the end of the contract, each once.
     /// </summary>
     /// <param name="used">Documents of the month.</param>
-    /// <param name="includedDocuments">Documents the plan includes in the month, as configured now.</param>
-    /// <param name="tiers">The tiers of the price of the documents over the included ones, as configured now.</param>
-    /// <param name="contractEnd">When the contract ends, as configured now.</param>
-    /// <param name="alertPercentages">The thresholds, as percentages of the included documents, announced when they are crossed.</param>
-    /// <param name="expiryNotice">How long before the end of the contract it is announced.</param>
+    /// <param name="plan">The plan of the provider as it stands now: its included documents, its tiers, the end of the contract and its notices.</param>
     /// <param name="now">The current instant.</param>
     /// <param name="updatedBy">Who counts it.</param>
-    public void Record(long used, long includedDocuments, IReadOnlyList<OverageTier> tiers, Instant contractEnd, IEnumerable<int> alertPercentages, Duration expiryNotice, Instant now, Guid updatedBy)
+    public void Record(long used, ProviderPlanAggregate plan, Instant now, Guid updatedBy)
     {
+        DomainGuard.IsNull(plan, Errors.ProviderIsRequired);
+
+        var includedDocuments = plan.DocumentsPerMonth;
+        var contractEnd = plan.Until();
+
         DomainGuard.IsTrue(used < 0, Errors.AmountCannotBeNegative);
         DomainGuard.IsTrue(includedDocuments <= 0, Errors.QuotaPeriodIsInvalid);
 
         Used = used;
         IncludedDocuments = includedDocuments;
         Overage = Math.Max(0, used - includedDocuments);
-        EstimatedOverageCost = OverageTier.CostOf(used, includedDocuments, tiers);
+        EstimatedOverageCost = OverageTier.CostOf(used, includedDocuments, plan.Tiers());
         CountedAt = now;
 
-        foreach (var percentage in (alertPercentages ?? []).Where(x => x > 0).Order())
+        foreach (var percentage in plan.AlertPercentages.Where(x => x > 0).Order())
         {
             if (!AnnouncedPercentages.Contains(percentage) && Used * 100 >= IncludedDocuments * percentage)
             {
@@ -160,13 +161,13 @@ public class ProviderPlanUsageAggregate(Guid id) : AggregateRootBase(id), IVersi
 
         // The notice is announced from the month in which its window opens: a window that opened in an earlier month was
         // announced by that month's usage.
-        var noticeOpens = contractEnd - expiryNotice;
+        var noticeOpens = contractEnd - plan.ExpiryNotice();
 
         if (!ExpiryAnnounced && now < contractEnd && now >= noticeOpens && noticeOpens >= PeriodStart)
         {
             ExpiryAnnounced = true;
 
-            AddEvent(new ProviderPlanExpiringDomainEvent(Id, Provider, Used, IncludedDocuments, contractEnd));
+            AddEvent(new ProviderPlanExpiringDomainEvent(Id, Provider, Used, IncludedDocuments, contractEnd, plan.TimeZone));
         }
 
         UpdatedBy = updatedBy;

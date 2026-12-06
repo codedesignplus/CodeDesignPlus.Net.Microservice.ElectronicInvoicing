@@ -15,18 +15,17 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.AsyncWorker.Consum
 /// </para>
 /// <para>
 /// The event is raised once, by the round of the watch of the plan that first runs inside the window of
-/// <see cref="ProviderPlanOptions.ExpiryNotice"/> before the end of the contract. The date of the text is the calendar day
-/// of the end in the time zone of the plan. The ids of the notice and of the email come from the event, so a redelivery
+/// <see cref="ProviderPlanAggregate.ExpiryNoticeDays"/> before the end of the contract. The date of the text is the calendar
+/// day of the end in the time zone of the plan, which the event carries. The ids of the notice and of the email come from the event, so a redelivery
 /// repeats neither.
 /// </para>
 /// </remarks>
 /// <param name="inbox">The inbox of ms-notification.</param>
 /// <param name="pubSub">The bus, for the email.</param>
 /// <param name="options">To whom the notices of the platform go.</param>
-/// <param name="settings">The options of the service, for the time zone of the plan.</param>
 /// <param name="logger">The logger.</param>
 [QueueName<ProviderPlanUsageAggregate>("NotifyProviderPlanExpiringHandler")]
-public class NotifyProviderPlanExpiringHandler(IInboxGrpc inbox, IPubSub pubSub, IOptions<PlatformNoticeOptions> options, IOptions<ElectronicInvoicingOptions> settings, ILogger<NotifyProviderPlanExpiringHandler> logger) : IEventHandler<ProviderPlanExpiringDomainEvent>
+public class NotifyProviderPlanExpiringHandler(IInboxGrpc inbox, IPubSub pubSub, IOptions<PlatformNoticeOptions> options, ILogger<NotifyProviderPlanExpiringHandler> logger) : IEventHandler<ProviderPlanExpiringDomainEvent>
 {
     private static readonly Guid EmailNamespace = Guid.Parse("3b8e5d14-27c9-4a6f-8e02-d1744f9c6a85");
 
@@ -36,7 +35,8 @@ public class NotifyProviderPlanExpiringHandler(IInboxGrpc inbox, IPubSub pubSub,
     /// <param name="data">The end of the contract that is near.</param>
     /// <param name="token">The cancellation token.</param>
     /// <returns>The task.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when the role of the platform administrators is not configured.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the role of the platform administrators is not configured, or
+    /// when the event does not carry a known time zone of the plan.</exception>
     public async Task HandleAsync(ProviderPlanExpiringDomainEvent data, CancellationToken token)
     {
         var role = options.Value.PlatformAdministratorRole;
@@ -47,7 +47,15 @@ public class NotifyProviderPlanExpiringHandler(IInboxGrpc inbox, IPubSub pubSub,
             throw new InvalidOperationException($"'{PlatformNoticeOptions.Section}:{nameof(PlatformNoticeOptions.PlatformAdministratorRole)}' is not configured: the end of the contract with {data.Provider} on {data.ValidUntil} cannot be notified.");
         }
 
-        var zone = DateTimeZoneProviders.Tzdb[settings.Value.ProviderPlan.TimeZoneId];
+        // The day of the end is written in the calendar of the plan, which the event carries; without it, no other zone is
+        // assumed: it fails so the message is retried and shows in the log.
+        var zone = string.IsNullOrWhiteSpace(data.TimeZone) ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(data.TimeZone);
+
+        if (zone is null)
+        {
+            throw new InvalidOperationException($"The end of the contract with {data.Provider} on {data.ValidUntil} carries no known time zone of the plan ('{data.TimeZone}'): its day cannot be written.");
+        }
+
         var expiresOn = ProviderPlanExpiringText.ExpiresOn(data.ValidUntil, zone);
         var daysLeft = ProviderPlanExpiringText.DaysLeft(data.OccurredAt, data.ValidUntil, zone);
         var message = ProviderPlanExpiringText.Message(data.Provider, expiresOn, daysLeft);
@@ -81,14 +89,14 @@ public class NotifyProviderPlanExpiringHandler(IInboxGrpc inbox, IPubSub pubSub,
 
         logger.LogInformation("Provider plan of {Provider}: the end of the contract on {ExpiresOn} notified to the platform administrators ({DaysLeft} days left).", data.Provider, expiresOn, daysLeft);
 
-        await EmailAsync(data, expiresOn, message, token);
+        await EmailAsync(data, zone, expiresOn, message, token);
     }
 
     /// <summary>
     /// Sends the email to the operations mailbox, when one is configured. It goes after the inbox: if it fails, the message is
     /// retried and the inbox, with the same id, does not repeat the notice.
     /// </summary>
-    private async Task EmailAsync(ProviderPlanExpiringDomainEvent data, LocalDate expiresOn, string message, CancellationToken token)
+    private async Task EmailAsync(ProviderPlanExpiringDomainEvent data, DateTimeZone zone, LocalDate expiresOn, string message, CancellationToken token)
     {
         var mailbox = options.Value.OperationsMailbox?.Trim();
 
@@ -105,7 +113,7 @@ public class NotifyProviderPlanExpiringHandler(IInboxGrpc inbox, IPubSub pubSub,
             ["title"] = ProviderPlanExpiringText.Title,
             ["content"] = ProviderPlanThresholdText.EmailContent(message),
             ["organization_name"] = string.Empty,
-            ["current_year"] = data.OccurredAt.InZone(DateTimeZoneProviders.Tzdb[settings.Value.ProviderPlan.TimeZoneId]).Year.ToString(CultureInfo.InvariantCulture),
+            ["current_year"] = data.OccurredAt.InZone(zone).Year.ToString(CultureInfo.InvariantCulture),
         };
 
         // The id comes from the event and the mailbox: a redelivery publishes the same email, not a new one.

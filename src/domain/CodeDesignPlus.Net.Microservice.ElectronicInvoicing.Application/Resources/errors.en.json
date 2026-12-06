@@ -28,6 +28,11 @@
     "226": "Name the country of the issuer: this service invoices in more than one.",
     "227": "That country has no electronic invoicing configured.",
     "228": "The tax regime of the issuer is missing: send it, or declare it first where it is decided.",
-    "229": "The fiscal data the issuer must follow have not arrived yet: declare first whether the organization is responsible for VAT."
+    "229": "The fiscal data the issuer must follow have not arrived yet: declare first whether the organization is responsible for VAT.",
+    "230": "The provider {0} has no plan registered: register its plan before using it.",
+    "231": "The provider {0} already has a plan registered: update it instead.",
+    "232": "No provider plan is registered: register the plan contracted with the provider.",
+    "233": "The time zone of the issuer could not be resolved.",
+    "234": "More than one provider plan is registered: name the provider of the plan."
   }
 }

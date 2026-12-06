@@ -25,6 +25,8 @@ public class Startup : IStartup
         services.TryAddScoped<IIssuerFiscalDataFollower, IssuerFiscalDataFollower>();
         services.TryAddScoped<IQuotaGate, QuotaGate>();
         services.TryAddScoped<IProviderPlanMeter, ProviderPlanMeter>();
+        services.TryAddScoped<IProviderPlans, ProviderPlans>();
+        services.TryAddScoped<ProviderPlan.ProviderPlanTermsReader>();
         services.TryAddScoped<INumberingService, NumberingService>();
         services.TryAddScoped<IDocumentContentResolver, DocumentContentResolver>();
     }

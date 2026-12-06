@@ -60,9 +60,10 @@ public class IssuingAvailabilityStoredTest
 
         issuers = provider.GetRequiredService<IIssuerRepository>();
 
-        var announcer = new IssuingAvailabilityAnnouncer(issuers, quotas, provider.GetRequiredService<ITestProviderGrantRepository>(), bus, clock, settings);
+        var plans = new ProviderPlans(provider.GetRequiredService<IProviderPlanRepository>(), issuers);
+        var announcer = new IssuingAvailabilityAnnouncer(issuers, quotas, plans, provider.GetRequiredService<ITestProviderGrantRepository>(), bus, clock, settings);
 
-        gate = new QuotaGate(quotas, announcer, settings);
+        gate = new QuotaGate(quotas, plans, announcer, settings);
         licenses = new ApplyLicenseQuotaCommandHandler(quotas, announcer, bus, clock, settings);
     }
 

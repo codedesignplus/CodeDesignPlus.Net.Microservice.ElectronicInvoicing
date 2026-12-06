@@ -1,3 +1,4 @@
+using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Quotas;
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Test.Helpers;
 
 /// <summary>
@@ -7,19 +8,22 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Test.H
 public static class Fakes
 {
     /// <summary>
-    /// The plan of the contract with Alanube: 3,000 documents a month and the overage by tiers, in centavos.
+    /// The plans of the providers, where the provider of the platform's issuer has <paramref name="platformPlan"/>.
     /// </summary>
-    public static ProviderPlanOptions ProviderPlan() => new()
+    /// <param name="platformPlan">The plan of the provider of the platform's issuer; null when it has none.</param>
+    public static IProviderPlans Plans(ProviderPlanAggregate? platformPlan)
     {
-        Provider = "Simulated",
-        DocumentsPerMonth = 3_000,
-        TimeZoneId = "America/Bogota",
-        ValidFrom = new DateTimeOffset(2026, 11, 1, 5, 0, 0, TimeSpan.Zero),
-        ValidUntil = new DateTimeOffset(2027, 11, 1, 5, 0, 0, TimeSpan.Zero),
-        AlertPercentages = [70, 90, 100],
-        Currency = "COP",
-        OverageTiers = [new() { UpTo = 200_000, UnitPrice = 1_400 }, new() { UpTo = 500_000, UnitPrice = 1_000 }, new() { UpTo = 1_000_000, UnitPrice = 600 }, new() { UnitPrice = 400 }]
-    };
+        var plans = new Mock<IProviderPlans>();
+
+        plans.Setup(x => x.OfPlatformIssuerAsync(It.IsAny<CancellationToken>())).ReturnsAsync(platformPlan);
+
+        return plans.Object;
+    }
+
+    /// <summary>
+    /// The plans of the providers, where the provider of the platform's issuer has the plan of <see cref="TestData.ProviderPlan"/>.
+    /// </summary>
+    public static IProviderPlans Plans() => Plans(TestData.ProviderPlan());
 
     public static ElectronicInvoicingOptions Options() => new()
     {
@@ -31,7 +35,6 @@ public static class Fakes
         SystemUser = TestData.SystemUser,
         FilesTarget = "electronic-documents",
         PlatformIssuer = new PlatformIssuerOptions { ReservedDocuments = 500, FilesTarget = "platform-electronic-documents" },
-        ProviderPlan = ProviderPlan(),
         Quota = new QuotaOptions { AttributeKeys = ["documents_key"], AlertPercentages = [80, 100] },
         StatusCheck = new StatusCheckOptions { InitialDelay = TimeSpan.FromMinutes(1), MaxDelay = TimeSpan.FromMinutes(30), BackoffFactor = 2, MaxAttempts = 5, SentTimeout = TimeSpan.FromHours(6), BatchSize = 100, Lease = TimeSpan.FromMinutes(3) },
         IssuerOptions = IssuerOptions()

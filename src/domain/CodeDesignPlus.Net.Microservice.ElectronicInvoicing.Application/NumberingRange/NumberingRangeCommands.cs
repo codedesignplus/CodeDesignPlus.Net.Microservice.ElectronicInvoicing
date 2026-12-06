@@ -348,8 +348,9 @@ public record WatchNumberingRangesCommand : ICommand<int>;
 /// Handles <see cref="WatchNumberingRangesCommand"/>.
 /// </summary>
 /// <remarks>
-/// Each range is looked at on the calendar of its issuer. A range already announced is not announced again until it is
-/// refreshed. Every range is tried; the round throws at the end if any failed. The numbers left of a range this service
+/// Each range is looked at on the calendar of its issuer; a range whose issuer or time zone cannot be found fails with
+/// <c>233</c>. A range already announced is not announced again until it is refreshed. Every range is tried; the round
+/// throws at the end if any failed. The numbers left of a range this service
 /// numbers count also the ones its callers gave (they do not move its next number): from the highest consecutive a
 /// document of the range carries.
 /// </remarks>
@@ -388,8 +389,13 @@ public class WatchNumberingRangesCommandHandler(INumberingRangeRepository ranges
                 {
                     var issuer = await issuers.FindAsync<IssuerAggregate>(range.IssuerId, cancellationToken);
 
-                    zone = issuer is null ? DateTimeZone.Utc : DateTimeZoneProviders.Tzdb[issuer.TimeZoneId];
-                    zones[range.IssuerId] = zone;
+                    // Without its issuer, the range has no calendar to say which day it is: it fails, and is counted and
+                    // logged with the others, instead of being looked at on a calendar that is not its own.
+                    zone = issuer is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(issuer.TimeZoneId);
+
+                    ApplicationGuard.IsNull(zone, Errors.TenantTimeZoneNotResolved);
+
+                    zones[range.IssuerId] = zone!;
                 }
 
                 var today = now.InZone(zone).Date;

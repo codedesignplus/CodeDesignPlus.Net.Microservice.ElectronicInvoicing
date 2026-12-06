@@ -69,6 +69,15 @@
     "166": "Os dados fiscais que o emissor deve seguir trazem duas versões que vigoram a partir do mesmo dia: envie apenas uma por dia.",
     "167": "A versão que vigora a partir de {0} traz a responsabilidade {1}, que não está entre as decididas fora do emissor.",
     "168": "O emissor da plataforma não segue dados fiscais decididos fora dele: seus dados fiscais são editados na sua tela.",
-    "169": "É obrigatório o código que diz por que o provedor não aceitou os dados fiscais do emissor."
+    "169": "É obrigatório o código que diz por que o provedor não aceitou os dados fiscais do emissor.",
+    "170": "O plano do provedor deve incluir pelo menos um documento por mês.",
+    "171": "O fuso horário do calendário do provedor não é um fuso IANA válido.",
+    "172": "O contrato com o provedor deve terminar depois do dia em que começa.",
+    "173": "O plano do provedor precisa de pelo menos uma faixa com o preço dos documentos que excedem os incluídos.",
+    "174": "Cada faixa do plano precisa de um preço que não seja negativo, em uma moeda válida.",
+    "175": "Todas as faixas do plano devem ter o preço na mesma moeda.",
+    "176": "Cada faixa do plano deve terminar depois dos documentos incluídos e da faixa anterior; só a última pode não ter fim.",
+    "177": "Os limiares do plano devem ser porcentagens entre 1 e 100.",
+    "178": "Os dias de aviso antes do fim do contrato não podem ser negativos."
   }
 }

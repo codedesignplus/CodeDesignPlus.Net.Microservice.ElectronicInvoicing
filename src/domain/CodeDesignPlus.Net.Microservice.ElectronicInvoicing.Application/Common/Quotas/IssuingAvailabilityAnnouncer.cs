@@ -49,11 +49,12 @@ public interface IIssuingAvailabilityAnnouncer
 /// </summary>
 /// <param name="issuers">The repository of the issuers.</param>
 /// <param name="quotas">The repository of the quotas.</param>
+/// <param name="plans">The plans of the providers, for the period of the platform's allowance.</param>
 /// <param name="grants">The permissions to issue with a test provider.</param>
 /// <param name="pubsub">The bus.</param>
 /// <param name="clock">The clock.</param>
 /// <param name="options">The options of the service.</param>
-public sealed class IssuingAvailabilityAnnouncer(IIssuerRepository issuers, IDocumentQuotaRepository quotas, ITestProviderGrantRepository grants, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IIssuingAvailabilityAnnouncer
+public sealed class IssuingAvailabilityAnnouncer(IIssuerRepository issuers, IDocumentQuotaRepository quotas, IProviderPlans plans, ITestProviderGrantRepository grants, IPubSub pubsub, IClock clock, IOptions<ElectronicInvoicingOptions> options) : IIssuingAvailabilityAnnouncer
 {
     /// <inheritdoc/>
     public async Task<IDomainEvent> BuildAsync(Guid tenant, DocumentQuotaAggregate? quota, Instant now, CancellationToken cancellationToken)
@@ -73,7 +74,8 @@ public sealed class IssuingAvailabilityAnnouncer(IIssuerRepository issuers, IDoc
     {
         var now = clock.GetCurrentInstant();
         var stored = await quotas.FindAsync<DocumentQuotaAggregate>(DocumentQuotaAggregate.IdFor(tenant), cancellationToken);
-        var quota = PlatformAllowance.Refresh(stored, tenant, options.Value, now);
+        var plan = await PlatformAllowance.PlanOfAsync(plans, tenant, cancellationToken);
+        var quota = PlatformAllowance.Refresh(stored, tenant, plan, options.Value, now);
 
         await PublishAsync(await BuildAsync(tenant, quota, now, cancellationToken), cancellationToken);
     }
