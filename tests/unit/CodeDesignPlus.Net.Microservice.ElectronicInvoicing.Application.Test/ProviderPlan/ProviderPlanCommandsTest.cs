@@ -87,6 +87,16 @@ public class ProviderPlanCommandsTest
     }
 
     [Fact]
+    public async Task Update_WithoutTheProviderOfTheRoute_FailsAsAnInvalidRequest()
+    {
+        // Act
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Update().Handle(new UpdateProviderPlanCommand(3_000, "America/Bogota", new LocalDate(2027, 11, 4), new LocalDate(2028, 11, 4), Tiers(), [70], 30), CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.Equal(AppErrors.InvalidRequest.GetCode(), exception.Code);
+    }
+
+    [Fact]
     public async Task Update_RenewedContract_ReplacesTheTermsOfTheStoredPlan()
     {
         // Arrange

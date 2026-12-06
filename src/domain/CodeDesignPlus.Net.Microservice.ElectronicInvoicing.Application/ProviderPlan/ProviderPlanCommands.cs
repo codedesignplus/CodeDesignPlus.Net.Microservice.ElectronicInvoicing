@@ -40,8 +40,12 @@ public record UpdateProviderPlanCommand([property: NotMoney] long DocumentsPerMo
     /// <summary>
     /// The code of the provider whose plan changes. The endpoint sets it from its route; the body of the request cannot.
     /// </summary>
+    /// <remarks>
+    /// Nullable on purpose: ASP.NET treats a non-nullable reference property of the body as implicitly required and
+    /// refuses the request with 400 before the endpoint can set it from the route. The validator and the handler require it.
+    /// </remarks>
     [Newtonsoft.Json.JsonIgnore]
-    public string Provider { get; init; } = null!;
+    public string? Provider { get; init; }
 }
 
 /// <summary>
@@ -218,10 +222,12 @@ public class UpdateProviderPlanCommandHandler(IProviderPlanRepository plans, Pro
     public async ValueTask<Unit> Handle(UpdateProviderPlanCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
+        ApplicationGuard.IsNullOrEmpty(request.Provider, Errors.InvalidRequest);
 
-        var id = ProviderPlanAggregate.IdFor(request.Provider);
+        var provider = request.Provider!; // The guard above throws when it is null or empty.
+        var id = ProviderPlanAggregate.IdFor(provider);
 
-        ApplicationGuard.IsFalse(await plans.ExistsAsync<ProviderPlanAggregate>(id, cancellationToken), Errors.ProviderPlanNotRegistered.With(request.Provider));
+        ApplicationGuard.IsFalse(await plans.ExistsAsync<ProviderPlanAggregate>(id, cancellationToken), Errors.ProviderPlanNotRegistered.With(provider));
 
         var terms = await reader.ReadAsync(request.DocumentsPerMonth, request.TimeZone, request.ValidFrom, request.ValidUntil, request.OverageTiers, request.AlertPercentages, request.ExpiryNoticeDays, cancellationToken);
         var now = clock.GetCurrentInstant();
