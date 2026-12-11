@@ -57,7 +57,7 @@ public sealed class NumberingService(INumberingRangeRepository repository) : INu
     /// <inheritdoc/>
     public async Task<NumberingRangeAggregate> SelectAsync(Guid tenant, ElectronicDocumentType type, LocalDate today, CancellationToken cancellationToken)
     {
-        var ranges = (await repository.FindByTypeAsync(tenant, type, cancellationToken)).Where(x => x.Source == NumberingSource.Platform).ToList();
+        var ranges = (await repository.FindByTypeAsync(tenant, type, cancellationToken)).Where(x => x.IsActive && x.Source == NumberingSource.Platform).ToList();
 
         var usable = ranges.Where(x => x.IsUsableOn(today)).OrderBy(x => x.ValidFrom).ThenBy(x => x.From).FirstOrDefault();
 
@@ -109,7 +109,8 @@ public sealed class NumberingService(INumberingRangeRepository repository) : INu
     {
         ArgumentNullException.ThrowIfNull(number);
 
-        var ranges = await repository.FindByTypeAsync(tenant, type, cancellationToken);
+        // An inactive range authorizes nothing, as if it were not there.
+        var ranges = (await repository.FindByTypeAsync(tenant, type, cancellationToken)).Where(x => x.IsActive).ToList();
 
         if (ranges.Count == 0)
         {

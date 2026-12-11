@@ -78,6 +78,9 @@
     "175": "Every tier of the plan must be priced in the same currency.",
     "176": "Each tier of the plan must end after the included documents and after the previous tier; only the last one may have no end.",
     "177": "The thresholds of the plan must be percentages between 1 and 100.",
-    "178": "The days of notice before the end of the contract cannot be negative."
+    "178": "The days of notice before the end of the contract cannot be negative.",
+    "179": "The correction leaves out numbers already used: the next number cannot be past the last number of the range.",
+    "180": "The last day of the validity cannot be before the first day.",
+    "181": "The last number of the range cannot be lower than the first number."
   }
 }

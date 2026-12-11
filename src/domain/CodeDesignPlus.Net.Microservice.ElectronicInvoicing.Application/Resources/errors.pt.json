@@ -33,6 +33,7 @@
     "231": "O provedor {0} já tem um plano registrado: atualize-o em vez de registrá-lo de novo.",
     "232": "Nenhum plano de provedor está registrado: registre o plano contratado com o provedor.",
     "233": "Não foi possível resolver o fuso horário do emissor.",
-    "234": "Há mais de um plano de provedor registrado: informe o provedor do plano."
+    "234": "Há mais de um plano de provedor registrado: informe o provedor do plano.",
+    "235": "A faixa de numeração não foi encontrada."
   }
 }

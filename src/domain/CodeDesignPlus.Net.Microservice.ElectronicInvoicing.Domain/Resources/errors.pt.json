@@ -78,6 +78,9 @@
     "175": "Todas as faixas do plano devem ter o preço na mesma moeda.",
     "176": "Cada faixa do plano deve terminar depois dos documentos incluídos e da faixa anterior; só a última pode não ter fim.",
     "177": "Os limiares do plano devem ser porcentagens entre 1 e 100.",
-    "178": "Os dias de aviso antes do fim do contrato não podem ser negativos."
+    "178": "Os dias de aviso antes do fim do contrato não podem ser negativos.",
+    "179": "A correção deixa de fora números já usados: o próximo número não pode ficar depois do número final da faixa.",
+    "180": "A data final da vigência não pode ser anterior à data inicial.",
+    "181": "O número final da faixa não pode ser menor que o número inicial."
   }
 }

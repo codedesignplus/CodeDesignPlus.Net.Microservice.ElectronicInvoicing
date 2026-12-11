@@ -40,4 +40,5 @@ public class Errors : IErrorCodes
     public static readonly Error NoProviderPlanRegistered = new("232");
     public static readonly Error TenantTimeZoneNotResolved = new("233");
     public static readonly Error ProviderOfThePlanIsRequired = new("234");
+    public static readonly Error NumberingRangeNotFound = new("235");
 }

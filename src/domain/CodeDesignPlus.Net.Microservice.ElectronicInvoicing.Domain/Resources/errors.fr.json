@@ -78,6 +78,9 @@
     "175": "Toutes les tranches du forfait doivent avoir leur prix dans la même devise.",
     "176": "Chaque tranche du forfait doit se terminer après les documents inclus et après la tranche précédente ; seule la dernière peut ne pas avoir de fin.",
     "177": "Les seuils du forfait doivent être des pourcentages entre 1 et 100.",
-    "178": "Les jours de préavis avant la fin du contrat ne peuvent pas être négatifs."
+    "178": "Les jours de préavis avant la fin du contrat ne peuvent pas être négatifs.",
+    "179": "La correction laisse de côté des numéros déjà utilisés : le numéro suivant ne peut pas dépasser le dernier numéro de la plage.",
+    "180": "La date de fin de validité ne peut pas être antérieure à la date de début.",
+    "181": "Le dernier numéro de la plage ne peut pas être inférieur au premier numéro."
   }
 }

@@ -76,4 +76,66 @@ public abstract class NumberingRangeControllerBase(IMediator mediator, bool plat
 
         return Ok(id);
     }
+
+    /// <summary>
+    /// Corrects a numbering range.
+    /// </summary>
+    /// <remarks>
+    /// Corrects a range registered with a wrong value: its technical key, its first and last numbers and its validity.
+    /// The type, the prefix and the resolution number are not corrected; a different resolution is registered as another
+    /// range. Without a technical key it keeps the one it has. The next number never goes back: it goes up to the new
+    /// first number when it was below it, and the correction is refused when the numbers already given do not fit in the
+    /// corrected range.
+    /// </remarks>
+    /// <param name="id">The identifier of the numbering range.</param>
+    /// <param name="command">The corrected values.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The numbering range was corrected.</returns>
+    [HttpPut("{id}")]
+    [Description("Corregir un rango de numeración")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> CorrectNumberingRange(Guid id, [FromBody] CorrectNumberingRangeCommand command, CancellationToken cancellationToken)
+    {
+        await mediator.Send(command with { Id = id, PlatformIssuer = platformIssuer }, cancellationToken);
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Deactivates a numbering range.
+    /// </summary>
+    /// <remarks>
+    /// The range gives no more numbers until it is activated again. Deactivating one already inactive changes nothing.
+    /// </remarks>
+    /// <param name="id">The identifier of the numbering range.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The numbering range is inactive.</returns>
+    [HttpPatch("{id}/deactivate")]
+    [Description("Desactivar un rango de numeración")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeactivateNumberingRange(Guid id, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DeactivateNumberingRangeCommand(id) { PlatformIssuer = platformIssuer }, cancellationToken);
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Activates a numbering range.
+    /// </summary>
+    /// <remarks>
+    /// The range gives numbers again, from the next number it had. Activating one already active changes nothing.
+    /// </remarks>
+    /// <param name="id">The identifier of the numbering range.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The numbering range is active.</returns>
+    [HttpPatch("{id}/activate")]
+    [Description("Activar un rango de numeración")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ActivateNumberingRange(Guid id, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new ActivateNumberingRangeCommand(id) { PlatformIssuer = platformIssuer }, cancellationToken);
+
+        return NoContent();
+    }
 }

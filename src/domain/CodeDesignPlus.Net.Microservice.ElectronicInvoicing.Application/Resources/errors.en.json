@@ -33,6 +33,7 @@
     "231": "The provider {0} already has a plan registered: update it instead.",
     "232": "No provider plan is registered: register the plan contracted with the provider.",
     "233": "The time zone of the issuer could not be resolved.",
-    "234": "More than one provider plan is registered: name the provider of the plan."
+    "234": "More than one provider plan is registered: name the provider of the plan.",
+    "235": "The numbering range was not found."
   }
 }

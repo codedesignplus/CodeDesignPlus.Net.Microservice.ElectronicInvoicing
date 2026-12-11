@@ -220,21 +220,16 @@ public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IU
     /// </summary>
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The ranges, the earliest validity first.</returns>
+    /// <returns>The ranges, the inactive ones too, by type and then the earliest validity first.</returns>
     public async ValueTask<List<NumberingRangeDto>> Handle(GetNumberingRangesQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
         var tenant = IssuerScope.TenantOf(request.PlatformIssuer, user);
-        var types = request.DocumentType is { } type ? [type] : Enum.GetValues<ElectronicDocumentType>();
-        var result = new List<NumberingRangeDto>();
 
-        foreach (var each in types)
-        {
-            result.AddRange((await ranges.FindByTypeAsync(tenant, each, cancellationToken)).Select(NumberingRangeDto.Of));
-        }
+        var found = await ranges.FindAllAsync(tenant, request.DocumentType, cancellationToken);
 
-        return [.. result.OrderBy(x => x.DocumentType).ThenBy(x => x.ValidFrom)];
+        return [.. found.Select(NumberingRangeDto.Of).OrderBy(x => x.DocumentType).ThenBy(x => x.ValidFrom)];
     }
 }
 
@@ -318,6 +313,12 @@ public class NumberingRangeDto
     public NumberingSource Source { get; set; }
 
     /// <summary>
+    /// Whether it is in use. An inactive range gives no numbers until it is activated again.
+    /// </summary>
+    /// <example>true</example>
+    public bool IsActive { get; set; }
+
+    /// <summary>
     /// The range as the service shows it.
     /// </summary>
     /// <param name="range">The range.</param>
@@ -335,7 +336,8 @@ public class NumberingRangeDto
         Remaining = range.Remaining,
         ValidFrom = range.ValidFrom,
         ValidUntil = range.ValidUntil,
-        Source = range.Source
+        Source = range.Source,
+        IsActive = range.IsActive
     };
 }
 

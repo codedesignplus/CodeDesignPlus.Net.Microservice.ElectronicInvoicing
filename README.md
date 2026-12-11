@@ -37,6 +37,9 @@ and opaque references**; it does not know which product or module asked for a do
 | Event | When |
 | --- | --- |
 | `ElectronicDocumentCreatedDomainEvent` | A document was created. |
+| `NumberingRangeCorrectedDomainEvent` | A numbering range was corrected by hand; it carries what it was and what it is. The corrected resolution goes out again as `NumberingRangeRegisteredDomainEvent`. |
+| `NumberingRangeDeactivatedDomainEvent` | A numbering range was taken out of use. |
+| `NumberingRangeActivatedDomainEvent` | A numbering range was put back into use. |
 
 ### Events Consumed
 
@@ -65,9 +68,12 @@ controller (the platform's ones, for whoever runs the platform); this service do
 | `POST` | `Issuer/testing` | `PlatformIssuer/testing` | Starts the enablement tests with the test set. |
 | `POST` | `Issuer/enable` | `PlatformIssuer/enable` | Enables it for an environment. |
 | `POST` | `Issuer/suspend` | `PlatformIssuer/suspend` | Suspends it. |
-| `GET` | `NumberingRange` | `PlatformNumberingRange` | Its numbering ranges. |
+| `GET` | `NumberingRange` | `PlatformNumberingRange` | Its numbering ranges, the inactive ones too (`isActive`). |
 | `POST` | `NumberingRange` | `PlatformNumberingRange` | Registers a range by hand. |
 | `POST` | `NumberingRange/sync` | `PlatformNumberingRange/sync` | Brings a range from the provider. |
+| `PUT` | `NumberingRange/{id}` | `PlatformNumberingRange/{id}` | Corrects the technical key, the first and last numbers and the validity of a range (204). Without a technical key it keeps the one it has; the next number never goes back. |
+| `PATCH` | `NumberingRange/{id}/deactivate` | `PlatformNumberingRange/{id}/deactivate` | Takes a range out of use (204); it numbers nothing until it is activated. |
+| `PATCH` | `NumberingRange/{id}/activate` | `PlatformNumberingRange/{id}/activate` | Puts a range back into use (204). |
 | `GET` | `ElectronicDocument` | `PlatformElectronicDocument` | Its documents, by criteria. |
 | `GET` | `ElectronicDocument/{id}` | `PlatformElectronicDocument/{id}` | A document. |
 | `POST` | `ElectronicDocument/{id}/retry` | `PlatformElectronicDocument/{id}/retry` | Brings a waiting document forward. |

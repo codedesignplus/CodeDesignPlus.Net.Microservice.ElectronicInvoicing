@@ -79,6 +79,21 @@ public class NumberingRangeRepository(IServiceProvider serviceProvider, IOptions
     }
 
     /// <inheritdoc/>
+    public async Task<List<NumberingRangeAggregate>> FindAllAsync(Guid tenant, ElectronicDocumentType? type, CancellationToken cancellationToken)
+    {
+        var builder = Builders<NumberingRangeAggregate>.Filter;
+
+        var filter = builder.Eq(x => x.Tenant, tenant);
+
+        if (type is { } only)
+        {
+            filter &= builder.Eq(x => x.DocumentType, only);
+        }
+
+        return await GetCollection<NumberingRangeAggregate>().Find(filter).SortBy(x => x.DocumentType).ThenBy(x => x.ValidFrom).ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public async Task<List<NumberingRangeAggregate>> FindWatchedAsync(LocalDate notEndedBefore, CancellationToken cancellationToken)
     {
         var builder = Builders<NumberingRangeAggregate>.Filter;

@@ -33,6 +33,7 @@
     "231": "El proveedor {0} ya tiene un plan registrado: actualízalo en lugar de registrarlo otra vez.",
     "232": "No hay ningún plan de proveedor registrado: registra el plan contratado con el proveedor.",
     "233": "No se pudo resolver la zona horaria del emisor.",
-    "234": "Hay más de un plan de proveedor registrado: indica el proveedor del plan."
+    "234": "Hay más de un plan de proveedor registrado: indica el proveedor del plan.",
+    "235": "No se encontró el rango de numeración."
   }
 }

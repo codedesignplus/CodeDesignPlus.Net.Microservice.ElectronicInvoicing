@@ -55,6 +55,15 @@ public interface INumberingRangeRepository : IRepositoryBase
     Task<List<NumberingRangeAggregate>> FindByTypeAsync(Guid tenant, ElectronicDocumentType type, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Every range of an issuer, the inactive ones too, so whoever keeps them can see and activate them again.
+    /// </summary>
+    /// <param name="tenant">The tenant of the issuer.</param>
+    /// <param name="type">Only the ranges of this type; null for all.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ranges, by type and then the earliest validity first.</returns>
+    Task<List<NumberingRangeAggregate>> FindAllAsync(Guid tenant, ElectronicDocumentType? type, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The active ranges of every issuer whose validity has not ended before a day, for the watch.
     /// </summary>
     /// <param name="notEndedBefore">The earliest day a range may end and still be watched.</param>

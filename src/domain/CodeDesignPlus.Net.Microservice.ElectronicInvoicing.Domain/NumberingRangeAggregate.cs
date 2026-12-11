@@ -193,6 +193,116 @@ public class NumberingRangeAggregate(Guid id) : AggregateRootBase(id), IVersione
     }
 
     /// <summary>
+    /// Corrects a resolution registered with a wrong value: its technical key, its first and last numbers and its validity.
+    /// The type, the prefix and the resolution number make its id and are not corrected; a different one is registered as
+    /// another range.
+    /// </summary>
+    /// <param name="technicalKey">The new technical key, which goes into the CUFE; null or blank keeps the one it has.</param>
+    /// <param name="from">The first number authorized.</param>
+    /// <param name="to">The last number authorized.</param>
+    /// <param name="validFrom">The first day of the validity, in the time zone of the issuer.</param>
+    /// <param name="validUntil">The last day of the validity, in the time zone of the issuer.</param>
+    /// <param name="updatedBy">Who corrected it.</param>
+    /// <returns>False when nothing changed.</returns>
+    /// <remarks>
+    /// The next number never goes back, so a number already given is never given again: it goes up to the new first
+    /// number when it was below it, and the correction is refused (<see cref="Errors.NumberingRangeNextOutOfRange"/>) when
+    /// the numbers already given do not fit in the corrected range. The alerts of what changed are forgotten, so the watch
+    /// raises them again if they still apply. The corrected resolution is announced again with
+    /// <see cref="NumberingRangeRegisteredDomainEvent"/>, so the callers that number their own documents take it, and
+    /// with <see cref="NumberingRangeCorrectedDomainEvent"/>, which keeps what it was.
+    /// </remarks>
+    public bool Correct(string? technicalKey, long from, long to, LocalDate validFrom, LocalDate validUntil, Guid updatedBy)
+    {
+        DomainGuard.IsTrue(from < 0, Errors.NumberingRangeIsInvalid);
+        DomainGuard.IsTrue(to < from, Errors.NumberingRangeEndsBeforeItStarts);
+        DomainGuard.IsTrue(validUntil < validFrom, Errors.NumberingRangeValidityIsReversed);
+
+        // The key is never shown, so whoever corrects the range without retyping it keeps the one it has.
+        var key = string.IsNullOrWhiteSpace(technicalKey) ? TechnicalKey : technicalKey.Trim();
+        var next = Math.Max(Next, from);
+
+        // The next number may be one past the last one: the range is then used up, but every number given fits in it.
+        DomainGuard.IsTrue(next > to + 1, Errors.NumberingRangeNextOutOfRange);
+
+        if (TechnicalKey == key && From == from && To == to && ValidFrom == validFrom && ValidUntil == validUntil)
+        {
+            return false;
+        }
+
+        var before = new NumberingRangeCorrection(TechnicalKey is not null, From, To, Next, ValidFrom, ValidUntil);
+
+        if (From != from || To != to || Next != next)
+        {
+            Alerts.Remove(NumberingRangeAlert.Numbers);
+        }
+
+        if (ValidUntil != validUntil)
+        {
+            Alerts.Remove(NumberingRangeAlert.Validity);
+        }
+
+        TechnicalKey = key;
+        From = from;
+        To = to;
+        ValidFrom = validFrom;
+        ValidUntil = validUntil;
+        Next = next;
+
+        UpdatedBy = updatedBy;
+        UpdatedAt = SystemClock.Instance.GetCurrentInstant();
+
+        var after = new NumberingRangeCorrection(TechnicalKey is not null, From, To, Next, ValidFrom, ValidUntil);
+
+        AddEvent(new NumberingRangeCorrectedDomainEvent(Id, Tenant, PlatformScope.Owns(Tenant), IssuerId, DocumentType, Prefix, ResolutionNumber, before, after, updatedBy));
+        AddRegisteredEvent();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Takes the range out of use: it gives no more numbers and is not watched until it is activated again.
+    /// </summary>
+    /// <param name="updatedBy">Who deactivated it.</param>
+    /// <returns>False when it was already inactive.</returns>
+    public bool Deactivate(Guid updatedBy)
+    {
+        if (!IsActive)
+        {
+            return false;
+        }
+
+        IsActive = false;
+        UpdatedBy = updatedBy;
+        UpdatedAt = SystemClock.Instance.GetCurrentInstant();
+
+        AddEvent(new NumberingRangeDeactivatedDomainEvent(Id, Tenant, PlatformScope.Owns(Tenant), IssuerId, DocumentType, Prefix, ResolutionNumber, updatedBy));
+
+        return true;
+    }
+
+    /// <summary>
+    /// Puts back into use a range that was deactivated, with the next number it had.
+    /// </summary>
+    /// <param name="updatedBy">Who activated it.</param>
+    /// <returns>False when it was already active.</returns>
+    public bool Activate(Guid updatedBy)
+    {
+        if (IsActive)
+        {
+            return false;
+        }
+
+        IsActive = true;
+        UpdatedBy = updatedBy;
+        UpdatedAt = SystemClock.Instance.GetCurrentInstant();
+
+        AddEvent(new NumberingRangeActivatedDomainEvent(Id, Tenant, PlatformScope.Owns(Tenant), IssuerId, DocumentType, Prefix, ResolutionNumber, updatedBy));
+
+        return true;
+    }
+
+    /// <summary>
     /// Whether a number given by the caller belongs to the range: its prefix and a consecutive between the first and the
     /// last number authorized.
     /// </summary>
@@ -211,7 +321,7 @@ public class NumberingRangeAggregate(Guid id) : AggregateRootBase(id), IVersione
     /// Whether the range can give a number on a day.
     /// </summary>
     /// <param name="today">The day, in the time zone of the issuer.</param>
-    /// <returns>True when it is valid that day and has numbers left.</returns>
+    /// <returns>True when it is active, valid that day and has numbers left.</returns>
     public bool IsUsableOn(LocalDate today) => IsActive && Source == NumberingSource.Platform && today >= ValidFrom && today <= ValidUntil && Remaining > 0;
 
     /// <summary>

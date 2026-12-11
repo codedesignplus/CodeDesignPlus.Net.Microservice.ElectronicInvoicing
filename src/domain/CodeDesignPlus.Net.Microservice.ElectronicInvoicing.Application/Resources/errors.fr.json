@@ -33,6 +33,7 @@
     "231": "Le fournisseur {0} a déjà un forfait enregistré : mettez-le à jour au lieu de l'enregistrer à nouveau.",
     "232": "Aucun forfait de fournisseur n'est enregistré : enregistrez le forfait souscrit auprès du fournisseur.",
     "233": "Le fuseau horaire de l'émetteur n'a pas pu être résolu.",
-    "234": "Plus d'un forfait de fournisseur est enregistré : indiquez le fournisseur du forfait."
+    "234": "Plus d'un forfait de fournisseur est enregistré : indiquez le fournisseur du forfait.",
+    "235": "La plage de numérotation est introuvable."
   }
 }

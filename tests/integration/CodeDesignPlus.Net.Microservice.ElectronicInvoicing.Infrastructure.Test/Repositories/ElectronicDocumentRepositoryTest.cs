@@ -271,6 +271,25 @@ public class ElectronicDocumentRepositoryTest
     }
 
     [Fact]
+    public async Task FindAllAsync_InactiveRange_IsListedButNotUsedToNumber()
+    {
+        // Arrange
+        var ranges = provider.GetRequiredService<INumberingRangeRepository>();
+        var issuer = TestData.EnabledIssuer(tenant: Guid.NewGuid());
+        var range = TestData.Range(issuer, from: 1, to: 1000);
+
+        range.Deactivate(TestData.User);
+        await ranges.CreateIfAbsentAsync(range, CancellationToken.None);
+
+        // Act
+        var listed = await ranges.FindAllAsync(issuer.Tenant, null, CancellationToken.None);
+        var numbering = await ranges.FindByTypeAsync(issuer.Tenant, ElectronicDocumentType.Invoice, CancellationToken.None);
+
+        // Assert
+        Assert.Equal((range.Id, false, 0), (listed.Single().Id, listed.Single().IsActive, numbering.Count));
+    }
+
+    [Fact]
     public async Task UpdateWithRetryAsync_TwoReservationsOfQuotaAtOnce_CountsBoth()
     {
         // Arrange

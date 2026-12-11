@@ -178,4 +178,20 @@ public class Errors : IErrorCodes
     /// The days of notice before the end of the contract of a provider are negative.
     /// </summary>
     public static readonly Error ProviderPlanExpiryNoticeIsInvalid = new("178");
+
+    /// <summary>
+    /// The numbers already given of a numbering range do not fit in its correction: its next number would be past its last
+    /// number.
+    /// </summary>
+    public static readonly Error NumberingRangeNextOutOfRange = new("179");
+
+    /// <summary>
+    /// The last day of the validity of a numbering range is before its first day.
+    /// </summary>
+    public static readonly Error NumberingRangeValidityIsReversed = new("180");
+
+    /// <summary>
+    /// The last number of a numbering range is below its first number.
+    /// </summary>
+    public static readonly Error NumberingRangeEndsBeforeItStarts = new("181");
 }
