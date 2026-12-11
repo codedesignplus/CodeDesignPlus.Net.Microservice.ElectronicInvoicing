@@ -290,6 +290,27 @@ public class ElectronicDocumentRepositoryTest
     }
 
     [Fact]
+    public async Task FindAllAsync_DeletedRange_IsNeitherListedNorUsedToNumber()
+    {
+        // Arrange
+        var ranges = provider.GetRequiredService<INumberingRangeRepository>();
+        var issuer = TestData.EnabledIssuer(tenant: Guid.NewGuid());
+        var kept = TestData.Range(issuer, from: 1, to: 1000);
+        var deleted = NumberingRangeAggregate.Create(issuer.Tenant, issuer.Id, TestData.Resolution(prefix: "POSB", from: 1, to: 1000), NumberingSource.Platform, TestData.User);
+
+        deleted.IsDeleted = true;
+        await ranges.CreateIfAbsentAsync(kept, CancellationToken.None);
+        await ranges.CreateIfAbsentAsync(deleted, CancellationToken.None);
+
+        // Act
+        var listed = await ranges.FindAllAsync(issuer.Tenant, null, CancellationToken.None);
+        var numbering = await ranges.FindByTypeAsync(issuer.Tenant, ElectronicDocumentType.Invoice, CancellationToken.None);
+
+        // Assert
+        Assert.Equal((kept.Id, kept.Id), (listed.Single().Id, numbering.Single().Id));
+    }
+
+    [Fact]
     public async Task UpdateWithRetryAsync_TwoReservationsOfQuotaAtOnce_CountsBoth()
     {
         // Arrange

@@ -199,6 +199,53 @@ public class NumberingRangeCorrectionCommandsTest
         // Assert
         Assert.Equal((AppErrors.NumberingRangeNotFound.GetCode(), false), (exception.Code, range.IsActive));
     }
+
+    [Fact]
+    public async Task Correct_DeletedRange_IsNotFoundAndKeepsItsValues()
+    {
+        // Arrange
+        var range = Stored(TestData.Tenant, from: 991148966);
+
+        range.IsDeleted = true;
+
+        // Act
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => CorrectHandler().Handle(new CorrectNumberingRangeCommand(range.Id, null, 990000000, 995000000, ValidFrom, ValidUntil), CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.Equal((AppErrors.NumberingRangeNotFound.GetCode(), 991148966L, 0), (exception.Code, range.From, pubsub.Published().Count));
+    }
+
+    [Fact]
+    public async Task Deactivate_DeletedRange_IsNotFound()
+    {
+        // Arrange
+        var range = Stored(TestData.Tenant);
+
+        range.IsDeleted = true;
+
+        // Act
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => new DeactivateNumberingRangeCommandHandler(ranges.Object, user.Object, pubsub.Object).Handle(new DeactivateNumberingRangeCommand(range.Id), CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.Equal((AppErrors.NumberingRangeNotFound.GetCode(), true, 0), (exception.Code, range.IsActive, pubsub.Published().Count));
+    }
+
+    [Fact]
+    public async Task Activate_DeletedInactiveRange_IsNotFoundAndStaysInactive()
+    {
+        // Arrange
+        var range = Stored(TestData.Tenant);
+
+        range.Deactivate(TestData.User);
+        range.GetAndClearEvents();
+        range.IsDeleted = true;
+
+        // Act
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => new ActivateNumberingRangeCommandHandler(ranges.Object, user.Object, pubsub.Object).Handle(new ActivateNumberingRangeCommand(range.Id), CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.Equal((AppErrors.NumberingRangeNotFound.GetCode(), false, 0), (exception.Code, range.IsActive, pubsub.Published().Count));
+    }
 }
 
 public class NumberingRangeCorrectionValidatorsTest

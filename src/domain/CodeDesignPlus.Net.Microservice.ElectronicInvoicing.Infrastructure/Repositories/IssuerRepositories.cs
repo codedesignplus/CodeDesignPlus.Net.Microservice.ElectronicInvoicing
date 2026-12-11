@@ -71,26 +71,13 @@ public class NumberingRangeRepository(IServiceProvider serviceProvider, IOptions
     /// <inheritdoc/>
     public async Task<List<NumberingRangeAggregate>> FindByTypeAsync(Guid tenant, ElectronicDocumentType type, CancellationToken cancellationToken)
     {
-        var builder = Builders<NumberingRangeAggregate>.Filter;
-
-        var filter = builder.Eq(x => x.Tenant, tenant) & builder.Eq(x => x.DocumentType, type) & builder.Eq(x => x.IsActive, true);
-
-        return await GetCollection<NumberingRangeAggregate>().Find(filter).SortBy(x => x.ValidFrom).ToListAsync(cancellationToken);
+        return await GetCollection<NumberingRangeAggregate>().Find(NumberingFilter(tenant, type)).SortBy(x => x.ValidFrom).ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
     public async Task<List<NumberingRangeAggregate>> FindAllAsync(Guid tenant, ElectronicDocumentType? type, CancellationToken cancellationToken)
     {
-        var builder = Builders<NumberingRangeAggregate>.Filter;
-
-        var filter = builder.Eq(x => x.Tenant, tenant);
-
-        if (type is { } only)
-        {
-            filter &= builder.Eq(x => x.DocumentType, only);
-        }
-
-        return await GetCollection<NumberingRangeAggregate>().Find(filter).SortBy(x => x.DocumentType).ThenBy(x => x.ValidFrom).ToListAsync(cancellationToken);
+        return await GetCollection<NumberingRangeAggregate>().Find(ListedFilter(tenant, type)).SortBy(x => x.DocumentType).ThenBy(x => x.ValidFrom).ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -98,9 +85,37 @@ public class NumberingRangeRepository(IServiceProvider serviceProvider, IOptions
     {
         var builder = Builders<NumberingRangeAggregate>.Filter;
 
-        var filter = builder.Eq(x => x.IsActive, true) & builder.Gte(x => x.ValidUntil, notEndedBefore);
+        var filter = builder.Eq(x => x.IsActive, true) & builder.Eq(x => x.IsDeleted, false) & builder.Gte(x => x.ValidUntil, notEndedBefore);
 
         return await GetCollection<NumberingRangeAggregate>().Find(filter).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The ranges the issuer of a tenant numbers with: the active ones of the type. A deleted range never numbers.
+    /// </summary>
+    internal static FilterDefinition<NumberingRangeAggregate> NumberingFilter(Guid tenant, ElectronicDocumentType type)
+    {
+        var builder = Builders<NumberingRangeAggregate>.Filter;
+
+        return builder.Eq(x => x.Tenant, tenant) & builder.Eq(x => x.DocumentType, type) & builder.Eq(x => x.IsActive, true) & builder.Eq(x => x.IsDeleted, false);
+    }
+
+    /// <summary>
+    /// The ranges the screen lists for the issuer of a tenant: the inactive ones too, since they can be activated again, but
+    /// never a deleted one, which no longer exists for the issuer.
+    /// </summary>
+    internal static FilterDefinition<NumberingRangeAggregate> ListedFilter(Guid tenant, ElectronicDocumentType? type)
+    {
+        var builder = Builders<NumberingRangeAggregate>.Filter;
+
+        var filter = builder.Eq(x => x.Tenant, tenant) & builder.Eq(x => x.IsDeleted, false);
+
+        if (type is { } only)
+        {
+            filter &= builder.Eq(x => x.DocumentType, only);
+        }
+
+        return filter;
     }
 }
 

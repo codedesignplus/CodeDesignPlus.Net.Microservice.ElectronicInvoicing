@@ -45,8 +45,8 @@ public class CorrectNumberingRangeValidator : AbstractValidator<CorrectNumbering
 /// Handles <see cref="CorrectNumberingRangeCommand"/>.
 /// </summary>
 /// <remarks>
-/// The range must be of the issuer of the scope: one of another issuer is not found (<c>235</c>), as one that does not
-/// exist. A correction that changes nothing publishes nothing.
+/// The range must be of the issuer of the scope: one of another issuer or a deleted one is not found (<c>235</c>), as one
+/// that does not exist. A correction that changes nothing publishes nothing.
 /// </remarks>
 /// <param name="ranges">The repository of the ranges.</param>
 /// <param name="user">The context of the user.</param>
@@ -192,7 +192,7 @@ internal static class OwnedRange
     /// <param name="tenant">The tenant of the issuer of the scope.</param>
     /// <param name="change">The change; false when there was nothing to change.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <exception cref="Exceptions.CodeDesignPlusException">Thrown with <c>235</c> when the range does not exist or is of another issuer.</exception>
+    /// <exception cref="Exceptions.CodeDesignPlusException">Thrown with <c>235</c> when the range does not exist, is deleted or is of another issuer.</exception>
     public static async Task ChangeAsync(INumberingRangeRepository ranges, IPubSub pubsub, Guid id, Guid tenant, Func<NumberingRangeAggregate, bool> change, CancellationToken cancellationToken)
     {
         NumberingRangeAggregate? saved = null;
@@ -202,8 +202,9 @@ internal static class OwnedRange
             {
                 var range = await ranges.FindAsync<NumberingRangeAggregate>(id, cancellationToken);
 
-                // A range of another issuer is not found, as one that does not exist: its id says nothing to this scope.
-                ApplicationGuard.IsTrue(range is null || range.Tenant != tenant, Errors.NumberingRangeNotFound);
+                // A range of another issuer is not found, as one that does not exist: its id says nothing to this scope. A
+                // deleted one is not found either: correcting or activating it would bring it back.
+                ApplicationGuard.IsTrue(range is null || range.IsDeleted || range.Tenant != tenant, Errors.NumberingRangeNotFound);
 
                 return range!;
             },
