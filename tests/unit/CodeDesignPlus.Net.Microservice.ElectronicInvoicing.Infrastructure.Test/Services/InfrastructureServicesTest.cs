@@ -394,6 +394,25 @@ public class ShippedSettingsTest
         Assert.Equal((true, false), (options.IsTestProvider(SimulatedProvider.ProviderCode), options.NeedsTestProviderGrant("CO", SimulatedProvider.ProviderCode)));
     }
 
+    /// <summary>
+    /// The platform's invoices reach the buyer once, by ms-licenses: no provider mails them, and the copropiedades' are
+    /// still mailed by the provider (Kappali pendings/661).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Entrypoints))]
+    public void BuyerNotification_ShippedSettings_OffForThePlatformAndOnForTheTenants(string entrypoint)
+    {
+        // Arrange
+        var settings = Settings(entrypoint);
+
+        // Act
+        var alanube = settings.GetSection(AlanubeOptions.Section).Get<AlanubeOptions>()!;
+        var simulated = settings.GetSection(SimulatedOptions.Section).Get<SimulatedOptions>()!;
+
+        // Assert
+        Assert.Equal((false, true, false, true), (alanube.NotifyPlatformBuyerByEmail, alanube.NotifyBuyerByEmail, simulated.NotifyPlatformBuyerByEmail, simulated.NotifyBuyerByEmail));
+    }
+
     [Theory]
     [MemberData(nameof(Entrypoints))]
     public void Alanube_ShippedSettings_AreValidAndCarryNoToken(string entrypoint)

@@ -632,6 +632,30 @@ public class AlanubeProviderTest
         Assert.Equal((FakeAlanube.CompanyId, "Emisor de Prueba SAS", "900000002", "1", "true", "1", "31", "O-13", "false"), (provisioned.ProviderIssuerId, Text(body, "name"), Text(body, "identification"), Text(body, "dv"), Text(body, "useAlegraCertificate"), Text(body, "organizationType"), Text(body, "identificationType"), Text(body, "regimeCode"), Text(body, "notificationByEmail", "enabled")));
     }
 
+    /// <summary>
+    /// The company of the platform does not mail its documents (ms-licenses delivers them with the receipt) and the one of
+    /// a copropiedad does, each by its own setting (Kappali pendings/661).
+    /// </summary>
+    [Theory]
+    [InlineData(true, "false")]
+    [InlineData(false, "true")]
+    public async Task ProvisionAsync_PlatformOrTenantIssuer_NotifiesTheBuyerByItsOwnSetting(bool platform, string expected)
+    {
+        // Arrange
+        var options = FakeAlanube.Options();
+
+        options.NotifyBuyerByEmail = true;
+        options.NotifyPlatformBuyerByEmail = false;
+        alanube.Answer = request => request.Method == HttpMethod.Get ? (HttpStatusCode.OK, AlanubeAnswers.NoCompanies) : (HttpStatusCode.Created, AlanubeAnswers.Company);
+        var issuer = Issuer(companyId: null);
+
+        // Act
+        await alanube.Provider(options).ProvisionAsync(platform ? issuer with { Tenant = PlatformScope.Tenant } : issuer, new IssuerContact("Ana", "Prueba", "ana@example.com", "3000000002"), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(expected, Text(alanube.LastBody, "notificationByEmail", "enabled"));
+    }
+
     [Fact]
     public async Task ProvisionAsync_CompanyAlreadyThere_AdoptsTheAssociatedOneWithoutCreatingAnother()
     {
@@ -1065,6 +1089,29 @@ public class AlanubeProviderTest
         var body = alanube.LastBody;
 
         Assert.Equal((HttpMethod.Patch, $"/e-provider/col/v1/companies/{FakeAlanube.CompanyId}", "O-13;O-23", "01", false, false, false), (patch.Method, patch.PathAndQuery, Text(body, "regimeCode"), Text(body, "taxCode", "id"), body["identification"] is not null, body["name"] is not null, body["webhooks"] is not null));
+    }
+
+    /// <summary>
+    /// The company of the platform was created mailing its documents: updating its issuer turns that off, and the one of a
+    /// copropiedad keeps mailing them (Kappali pendings/661).
+    /// </summary>
+    [Theory]
+    [InlineData(true, "false")]
+    [InlineData(false, "true")]
+    public async Task UpdateIssuerAsync_PlatformOrTenantIssuer_SendsWhetherAlanubeNotifiesTheBuyer(bool platform, string expected)
+    {
+        // Arrange
+        var options = FakeAlanube.Options();
+
+        options.NotifyBuyerByEmail = true;
+        options.NotifyPlatformBuyerByEmail = false;
+        alanube.Answer = _ => (HttpStatusCode.OK, AlanubeAnswers.Company);
+
+        // Act
+        await alanube.Provider(options).UpdateIssuerAsync(platform ? Issuer() with { Tenant = PlatformScope.Tenant } : Issuer(), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(expected, Text(alanube.LastBody, "notificationByEmail", "enabled"));
     }
 
     [Fact]

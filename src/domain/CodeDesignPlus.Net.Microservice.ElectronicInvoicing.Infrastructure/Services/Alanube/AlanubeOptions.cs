@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Providers;
 using CodeDesignPlus.Net.Resilience.Abstractions.Options;
 
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Infrastructure.Services.Alanube;
@@ -52,9 +53,28 @@ public class AlanubeOptions : IValidatableObject
     public bool UseProviderCertificate { get; set; } = true;
 
     /// <summary>
-    /// Whether Alanube mails the document to the buyer when the tax authority accepts it.
+    /// Whether Alanube mails the document of a tenant's issuer to the buyer when the tax authority accepts it.
     /// </summary>
     public bool NotifyBuyerByEmail { get; set; }
+
+    /// <summary>
+    /// Whether Alanube mails the document of the platform's issuer to the buyer when the tax authority accepts it. The
+    /// service that sells delivers those documents itself (ms-licenses, with the receipt of the purchase), so with both on
+    /// the buyer would get the invoice twice (Kappali pendings/661).
+    /// </summary>
+    public bool NotifyPlatformBuyerByEmail { get; set; }
+
+    /// <summary>
+    /// Whether Alanube mails the documents of an issuer to their buyer.
+    /// </summary>
+    /// <param name="issuer">The issuer.</param>
+    /// <returns><see cref="NotifyPlatformBuyerByEmail"/> for the platform's issuer; <see cref="NotifyBuyerByEmail"/> for a tenant's.</returns>
+    public bool NotifiesBuyerOf(ProviderIssuer issuer)
+    {
+        ArgumentNullException.ThrowIfNull(issuer);
+
+        return PlatformScope.Owns(issuer.Tenant) ? NotifyPlatformBuyerByEmail : NotifyBuyerByEmail;
+    }
 
     /// <summary>
     /// The codes of the errors of Alanube that are read as something other than a refusal of the document.

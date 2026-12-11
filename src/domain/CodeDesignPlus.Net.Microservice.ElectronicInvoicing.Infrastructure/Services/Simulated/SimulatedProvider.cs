@@ -65,6 +65,7 @@ public sealed class SimulatedProvider(IOptions<SimulatedOptions> options, ISimul
         StatusUpdatesMode.Poll,
         IdempotencyMode.LookupByNumber,
         ProvidesXml: true,
+        // The tenants' issuers; the platform's has its own setting (SimulatedOptions.NotifiesBuyerOf).
         DeliversToBuyer: options.Value.NotifyBuyerByEmail,
         RequiresProviderCatalog: false)
     {
@@ -152,7 +153,7 @@ public sealed class SimulatedProvider(IOptions<SimulatedOptions> options, ISimul
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(lookup);
 
-        if (!options.Value.NotifyBuyerByEmail)
+        if (!options.Value.NotifiesBuyerOf(issuer))
         {
             return null;
         }
@@ -324,6 +325,25 @@ public class SimulatedOptions
     /// buyer without email gets nothing.
     /// </summary>
     public bool NotifyBuyerByEmail { get; set; } = true;
+
+    /// <summary>
+    /// Whether a validated document of the platform's issuer is sent to the email of its buyer. The service that sells
+    /// delivers those documents itself (ms-licenses, with the receipt of the purchase), so with both on the buyer would get
+    /// the invoice twice (Kappali pendings/661).
+    /// </summary>
+    public bool NotifyPlatformBuyerByEmail { get; set; }
+
+    /// <summary>
+    /// Whether the documents of an issuer are sent to their buyer.
+    /// </summary>
+    /// <param name="issuer">The issuer.</param>
+    /// <returns><see cref="NotifyPlatformBuyerByEmail"/> for the platform's issuer; <see cref="NotifyBuyerByEmail"/> for a tenant's.</returns>
+    public bool NotifiesBuyerOf(ProviderIssuer issuer)
+    {
+        ArgumentNullException.ThrowIfNull(issuer);
+
+        return PlatformScope.Owns(issuer.Tenant) ? NotifyPlatformBuyerByEmail : NotifyBuyerByEmail;
+    }
 
     /// <summary>
     /// How long the simulation keeps a document after its last send; the database deletes it afterwards, and from then

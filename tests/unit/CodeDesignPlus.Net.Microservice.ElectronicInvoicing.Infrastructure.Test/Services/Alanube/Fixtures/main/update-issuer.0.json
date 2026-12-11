@@ -1,1 +1,1 @@
-{"organizationType":1,"identificationType":"31","regimeCode":"O-13;O-23","email":"emisor@example.com","phone":"3000000001","address":{"address":"Calle 1 # 2-3","city":"11001","department":"11","country":"CO","postalCode":"110111"},"taxCode":{"id":"01"}}
+{"organizationType":1,"identificationType":"31","regimeCode":"O-13;O-23","email":"emisor@example.com","phone":"3000000001","address":{"address":"Calle 1 # 2-3","city":"11001","department":"11","country":"CO","postalCode":"110111"},"taxCode":{"id":"01"},"notificationByEmail":{"enabled":false}}

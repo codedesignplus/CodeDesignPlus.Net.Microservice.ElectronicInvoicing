@@ -11,7 +11,7 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common
 /// <param name="StatusUpdates">Whether the result is asked for or the provider calls with it.</param>
 /// <param name="Idempotency">How a retry avoids issuing twice.</param>
 /// <param name="ProvidesXml">Whether the provider hands over the XML.</param>
-/// <param name="DeliversToBuyer">Whether the provider sends the document to the buyer.</param>
+/// <param name="DeliversToBuyer">Whether the provider sends the documents of a tenant's issuer to the buyer. The platform's issuer has its own setting in each adapter: the service that sells delivers its documents (Kappali pendings/661).</param>
 /// <param name="RequiresProviderCatalog">Whether the buyer and the products must exist in the provider first.</param>
 public sealed record ProviderCapabilities(
     NumberingMode Numbering,

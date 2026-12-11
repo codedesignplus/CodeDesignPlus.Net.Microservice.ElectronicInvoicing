@@ -71,6 +71,7 @@ public sealed class AlanubeProvider(IAlanubeClient client, IOptions<AlanubeOptio
         options.Value.Webhooks.Enabled ? StatusUpdatesMode.Push : StatusUpdatesMode.Poll,
         IdempotencyMode.Header,
         ProvidesXml: true,
+        // The tenants' issuers; the platform's has its own setting (AlanubeOptions.NotifiesBuyerOf).
         DeliversToBuyer: options.Value.NotifyBuyerByEmail,
         RequiresProviderCatalog: false)
     {

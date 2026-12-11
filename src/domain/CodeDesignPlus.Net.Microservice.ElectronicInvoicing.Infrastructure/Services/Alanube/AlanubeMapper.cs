@@ -250,7 +250,7 @@ public static class AlanubeMapper
         company["identification"] = IdentificationOf(issuer.TaxId);
         company["dv"] = CheckDigitOf(issuer.TaxId);
         company["useAlegraCertificate"] = options.UseProviderCertificate;
-        company["notificationByEmail"] = new JObject { ["enabled"] = options.NotifyBuyerByEmail };
+        company["notificationByEmail"] = NotificationOf(issuer, options);
 
         if (options.Webhooks.Enabled && options.Webhooks.Url is { } url)
         {
@@ -263,7 +263,8 @@ public static class AlanubeMapper
     /// <summary>
     /// The body that replaces the fiscal data of a company that already exists in Alanube. Alanube changes only what the
     /// body carries, so it goes without the identification (changing it restarts the enablement before the tax authority),
-    /// the name, the certificate and the webhooks.
+    /// the name, the certificate and the webhooks. It carries whether Alanube mails the documents to the buyer, so a
+    /// company created with another setting follows the configuration once its issuer is updated (Kappali pendings/661).
     /// </summary>
     /// <param name="issuer">The issuer.</param>
     /// <param name="options">The options of Alanube.</param>
@@ -273,8 +274,21 @@ public static class AlanubeMapper
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(options);
 
-        return FiscalDataOf(issuer, options);
+        var company = FiscalDataOf(issuer, options);
+
+        company["notificationByEmail"] = NotificationOf(issuer, options);
+
+        return company;
     }
+
+    /// <summary>
+    /// Whether Alanube mails the documents of the company to their buyer: the platform's issuer and a tenant's have each
+    /// their own setting.
+    /// </summary>
+    /// <param name="issuer">The issuer.</param>
+    /// <param name="options">The options of Alanube.</param>
+    /// <returns>The <c>notificationByEmail</c> of the company.</returns>
+    private static JObject NotificationOf(ProviderIssuer issuer, AlanubeOptions options) => new() { ["enabled"] = options.NotifiesBuyerOf(issuer) };
 
     /// <summary>
     /// The body that registers the webhooks of this service in a company that already exists in Alanube, so a company

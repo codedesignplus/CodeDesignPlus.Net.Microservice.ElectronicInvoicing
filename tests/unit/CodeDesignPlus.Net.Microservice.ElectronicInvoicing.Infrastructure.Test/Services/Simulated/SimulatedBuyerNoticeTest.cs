@@ -14,12 +14,48 @@ public class SimulatedBuyerNoticeTest
 
     private static ProviderIssuer Issuer() => ProviderIssuer.From(TestData.EnabledIssuer());
 
-    private static async Task<BuyerNotice?> NoticeOf(DocumentContent content, SimulatedOptions? options = null)
+    private static ProviderIssuer PlatformIssuer() => Issuer() with { Tenant = PlatformScope.Tenant };
+
+    private static async Task<BuyerNotice?> NoticeOf(DocumentContent content, SimulatedOptions? options = null, ProviderIssuer? issuer = null)
     {
         var provider = Provider(options);
-        var submission = await provider.SubmitAsync(Issuer(), new ProviderDocument(DocumentId, ElectronicDocumentType.Invoice, new DocumentNumber("SETP", 990000001), null, content, "key", new LocalDate(2026, 11, 10)), CancellationToken.None);
+        var submission = await provider.SubmitAsync(issuer ?? Issuer(), new ProviderDocument(DocumentId, ElectronicDocumentType.Invoice, new DocumentNumber("SETP", 990000001), null, content, "key", new LocalDate(2026, 11, 10)), CancellationToken.None);
 
-        return await provider.GetBuyerNoticeAsync(Issuer(), new ProviderDocumentLookup(ElectronicDocumentType.Invoice, submission.ProviderDocumentId, null, "key"), CancellationToken.None);
+        return await provider.GetBuyerNoticeAsync(issuer ?? Issuer(), new ProviderDocumentLookup(ElectronicDocumentType.Invoice, submission.ProviderDocumentId, null, "key"), CancellationToken.None);
+    }
+
+    /// <summary>
+    /// The platform's documents are delivered by the service that sells (ms-licenses): the provider does not mail them, so
+    /// the buyer gets the invoice once (Kappali pendings/661).
+    /// </summary>
+    [Fact]
+    public async Task GetBuyerNoticeAsync_PlatformIssuer_WritesNone()
+    {
+        // Act
+        var notice = await NoticeOf(TestData.InvoiceContent(), new SimulatedOptions { NotifyBuyerByEmail = true, NotifyPlatformBuyerByEmail = false }, PlatformIssuer());
+
+        // Assert
+        Assert.Null(notice);
+    }
+
+    [Fact]
+    public async Task GetBuyerNoticeAsync_PlatformIssuerToldToNotify_GoesToTheBuyer()
+    {
+        // Act
+        var notice = await NoticeOf(TestData.InvoiceContent(), new SimulatedOptions { NotifyBuyerByEmail = false, NotifyPlatformBuyerByEmail = true }, PlatformIssuer());
+
+        // Assert
+        Assert.Equal("comprador@example.com", notice!.To);
+    }
+
+    [Fact]
+    public void Options_ByDefault_DoNotNotifyThePlatformsBuyer()
+    {
+        // Act
+        var options = new SimulatedOptions();
+
+        // Assert
+        Assert.False(options.NotifyPlatformBuyerByEmail);
     }
 
     [Fact]
