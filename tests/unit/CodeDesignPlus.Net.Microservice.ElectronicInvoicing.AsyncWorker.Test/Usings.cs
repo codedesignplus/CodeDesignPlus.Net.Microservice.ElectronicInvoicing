@@ -13,3 +13,4 @@ global using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.AsyncWorker.Con
 global using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.AsyncWorker.DomainEvents;
 global using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain;
 global using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.Repositories;
+global using CodeDesignPlus.Net.Core.Abstractions.Users;

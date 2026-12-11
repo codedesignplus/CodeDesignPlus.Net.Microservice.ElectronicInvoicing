@@ -159,4 +159,17 @@ public class NotifyProviderPlanExpiringHandlerTest
         // Assert
         Assert.Equal((true, 0, 0), (exception is InvalidOperationException, notifications.Count, emails.Count));
     }
+
+    /// <summary>
+    /// The notice is sent by the system, not by an empty author (rule 64).
+    /// </summary>
+    [Fact]
+    public async Task HandleAsync_Expiring_SignsTheNoticeAsTheSystemUser()
+    {
+        // Act
+        await Handler().HandleAsync(Expiring(), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(SystemUser.Id.ToString(), Assert.Single(notifications).SentBy);
+    }
 }

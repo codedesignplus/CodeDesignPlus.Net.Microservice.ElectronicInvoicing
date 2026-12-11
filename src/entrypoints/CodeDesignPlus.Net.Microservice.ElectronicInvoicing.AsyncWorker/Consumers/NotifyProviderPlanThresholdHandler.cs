@@ -77,8 +77,8 @@ public class NotifyProviderPlanThresholdHandler(IInboxGrpc inbox, IPubSub pubSub
             payload,
             // Without tenant: the platform administrator reads it outside all of them.
             Guid.Empty,
-            // Sent by the system: this transversal service signs what is automatic this way.
-            Guid.Empty,
+            // Sent by the system, not by a person (rule 64).
+            SystemUser.Id,
             data.OccurredAt.ToDateTimeOffset(),
             NotificationIds.For(data.EventId, $"{kind}/{data.Percentage.ToString(CultureInfo.InvariantCulture)}"),
             token);

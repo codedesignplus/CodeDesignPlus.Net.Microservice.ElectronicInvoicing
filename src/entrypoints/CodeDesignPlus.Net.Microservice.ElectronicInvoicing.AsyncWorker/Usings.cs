@@ -14,3 +14,4 @@ global using Mediator;
 global using CodeDesignPlus.Net.gRpc.Clients.Abstractions;
 global using CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Application.Common.Options;
 global using Microsoft.Extensions.Options;
+global using CodeDesignPlus.Net.Core.Abstractions.Users;

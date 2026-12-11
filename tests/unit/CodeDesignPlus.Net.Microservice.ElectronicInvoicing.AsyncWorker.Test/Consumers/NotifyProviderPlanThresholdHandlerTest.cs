@@ -162,4 +162,17 @@ public class NotifyProviderPlanThresholdHandlerTest
         // Assert
         Assert.IsType<InvalidOperationException>(exception);
     }
+
+    /// <summary>
+    /// The notice is sent by the system, not by an empty author (rule 64).
+    /// </summary>
+    [Fact]
+    public async Task HandleAsync_Reached_SignsTheNoticeAsTheSystemUser()
+    {
+        // Act
+        await Handler().HandleAsync(Reached(70, 2100), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(SystemUser.Id.ToString(), Assert.Single(notifications).SentBy);
+    }
 }
