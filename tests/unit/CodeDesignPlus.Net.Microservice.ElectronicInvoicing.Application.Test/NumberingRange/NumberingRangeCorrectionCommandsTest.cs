@@ -11,6 +11,7 @@ public class NumberingRangeCorrectionCommandsTest
     private static readonly LocalDate ValidUntil = new(2027, 12, 31);
 
     private readonly Mock<INumberingRangeRepository> ranges = new();
+    private readonly Mock<IElectronicDocumentRepository> documents = new();
     private readonly Mock<IUserContext> user = new();
     private readonly Mock<IPubSub> pubsub = new();
 
@@ -35,7 +36,16 @@ public class NumberingRangeCorrectionCommandsTest
         return range;
     }
 
-    private CorrectNumberingRangeCommandHandler CorrectHandler() => new(ranges.Object, user.Object, pubsub.Object);
+    private CorrectNumberingRangeCommandHandler CorrectHandler() => new(ranges.Object, documents.Object, user.Object, pubsub.Object);
+
+    /// <summary>
+    /// The documents of the issuer of a range already carry these consecutives inside it.
+    /// </summary>
+    private void DocumentsUsed(NumberingRangeAggregate range, long lowest, long highest)
+    {
+        documents.Setup(x => x.FindLowestConsecutiveAsync(range.IssuerId, range.DocumentType, range.Prefix, range.From, range.To, It.IsAny<CancellationToken>())).ReturnsAsync(lowest);
+        documents.Setup(x => x.FindHighestConsecutiveAsync(range.IssuerId, range.DocumentType, range.Prefix, range.From, range.To, It.IsAny<CancellationToken>())).ReturnsAsync(highest);
+    }
 
     [Fact]
     public async Task Correct_RangeOfTheTenant_SavesItAndPublishesTheCorrectedResolution()
@@ -99,6 +109,52 @@ public class NumberingRangeCorrectionCommandsTest
 
         // Assert
         Assert.Equal(AppErrors.NumberingRangeNotFound.GetCode(), exception.Code);
+    }
+
+    [Fact]
+    public async Task Correct_LastNumberBelowTheLastDocumentOfTheCaller_IsRefusedAndPublishesNothing()
+    {
+        // Arrange: Los Guayacanes numbers from ms-invoicing; the range still says 990000000 as its next number, but the
+        // documents went up to 992868063.
+        var range = Stored(TestData.Tenant);
+
+        DocumentsUsed(range, 990000000, 992868063);
+
+        // Act
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => CorrectHandler().Handle(new CorrectNumberingRangeCommand(range.Id, null, 990000000, 990000005, ValidFrom, ValidUntil), CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.Equal((DomainErrors.NumberingRangeNextOutOfRange.GetCode(), 995000000L, 0), (exception.Code, range.To, pubsub.Published().Count));
+    }
+
+    [Fact]
+    public async Task Correct_FirstNumberAboveTheFirstDocument_IsRefused()
+    {
+        // Arrange
+        var range = Stored(TestData.Tenant);
+
+        DocumentsUsed(range, 990000000, 992868063);
+
+        // Act
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => CorrectHandler().Handle(new CorrectNumberingRangeCommand(range.Id, null, 990000001, 995000000, ValidFrom, ValidUntil), CancellationToken.None).AsTask());
+
+        // Assert
+        Assert.Equal((DomainErrors.NumberingRangeFirstNumberAboveUsed.GetCode(), 990000000L), (exception.Code, range.From));
+    }
+
+    [Fact]
+    public async Task Correct_RangeOfThePlatformThatKeepsItsDocuments_IsSaved()
+    {
+        // Arrange
+        var range = Stored(PlatformScope.Tenant);
+
+        DocumentsUsed(range, 990000000, 992868063);
+
+        // Act
+        await CorrectHandler().Handle(new CorrectNumberingRangeCommand(range.Id, null, 990000000, 992868063, ValidFrom, ValidUntil) { PlatformIssuer = true }, CancellationToken.None);
+
+        // Assert
+        Assert.Equal((992868063L, 1), (range.To, pubsub.Published().OfType<NumberingRangeCorrectedDomainEvent>().Count()));
     }
 
     [Fact]
@@ -320,9 +376,55 @@ public class GetNumberingRangesQueryHandlerTest
         ranges.Setup(x => x.FindAllAsync(TestData.Tenant, null, It.IsAny<CancellationToken>())).ReturnsAsync([range]);
 
         // Act
-        var listed = await new GetNumberingRangesQueryHandler(ranges.Object, user.Object).Handle(new GetNumberingRangesQuery(null), CancellationToken.None);
+        var listed = await new GetNumberingRangesQueryHandler(ranges.Object, new Mock<IElectronicDocumentRepository>().Object, user.Object).Handle(new GetNumberingRangesQuery(null), CancellationToken.None);
 
         // Assert
         Assert.Equal((range.Id, false), (listed.Single().Id, listed.Single().IsActive));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_CallerNumberedPastTheNext_CountsFromTheLastDocument(bool platform)
+    {
+        // Arrange: Los Guayacanes (or the platform) numbers SETP from its own sequence; the range never moved its next
+        // number from 990000000, but the documents went up to 992868063.
+        var tenant = platform ? PlatformScope.Tenant : TestData.Tenant;
+        var ranges = new Mock<INumberingRangeRepository>();
+        var documents = new Mock<IElectronicDocumentRepository>();
+        var user = new Mock<IUserContext>();
+        var range = TestData.Range(TestData.EnabledIssuer(tenant: tenant), from: 990000000, to: 995000000);
+
+        user.Setup(x => x.Tenant).Returns(TestData.Tenant);
+        ranges.Setup(x => x.FindAllAsync(tenant, null, It.IsAny<CancellationToken>())).ReturnsAsync([range]);
+        documents.Setup(x => x.FindHighestConsecutiveAsync(range.IssuerId, range.DocumentType, range.Prefix, 990000000, 995000000, It.IsAny<CancellationToken>())).ReturnsAsync(992868063L);
+
+        // Act
+        var listed = await new GetNumberingRangesQueryHandler(ranges.Object, documents.Object, user.Object).Handle(new GetNumberingRangesQuery(null) { PlatformIssuer = platform }, CancellationToken.None);
+
+        // Assert
+        var shown = listed.Single();
+
+        Assert.Equal((992868063L, 992868064L, 2131937L), (shown.LastUsed.GetValueOrDefault(), shown.Next, shown.Remaining));
+    }
+
+    [Fact]
+    public async Task Handle_NoDocumentInTheRange_ShowsItUnused()
+    {
+        // Arrange
+        var ranges = new Mock<INumberingRangeRepository>();
+        var user = new Mock<IUserContext>();
+        var range = TestData.Range(TestData.EnabledIssuer(), from: 1, to: 5000);
+
+        user.Setup(x => x.Tenant).Returns(TestData.Tenant);
+        ranges.Setup(x => x.FindAllAsync(TestData.Tenant, null, It.IsAny<CancellationToken>())).ReturnsAsync([range]);
+
+        // Act
+        var listed = await new GetNumberingRangesQueryHandler(ranges.Object, new Mock<IElectronicDocumentRepository>().Object, user.Object).Handle(new GetNumberingRangesQuery(null), CancellationToken.None);
+
+        // Assert
+        var shown = listed.Single();
+
+        Assert.Equal(((long?)null, 1L, 5000L), (shown.LastUsed, shown.Next, shown.Remaining));
     }
 }

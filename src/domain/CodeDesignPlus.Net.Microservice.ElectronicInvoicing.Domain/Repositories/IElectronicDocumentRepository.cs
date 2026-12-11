@@ -71,6 +71,18 @@ public interface IElectronicDocumentRepository : IRepositoryBase
     Task<long?> FindHighestConsecutiveAsync(Guid issuerId, ElectronicDocumentType type, string prefix, long from, long to, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The lowest consecutive the documents of an issuer carry inside a range of numbers of a type and a prefix.
+    /// </summary>
+    /// <param name="issuerId">The id of the issuer.</param>
+    /// <param name="type">The type of document.</param>
+    /// <param name="prefix">The prefix.</param>
+    /// <param name="from">The first consecutive of the range.</param>
+    /// <param name="to">The last consecutive of the range.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The lowest consecutive, or null when no document uses the range.</returns>
+    Task<long?> FindLowestConsecutiveAsync(Guid issuerId, ElectronicDocumentType type, string prefix, long from, long to, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Creates the indexes the documents need: the unique number of each issuer and type, which keeps two documents from
     /// carrying the same number however many requests write at once.
     /// </summary>

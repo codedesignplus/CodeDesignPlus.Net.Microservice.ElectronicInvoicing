@@ -99,7 +99,17 @@ public class ElectronicDocumentRepository(IServiceProvider serviceProvider, IOpt
     }
 
     /// <inheritdoc/>
-    public async Task<long?> FindHighestConsecutiveAsync(Guid issuerId, ElectronicDocumentType type, string prefix, long from, long to, CancellationToken cancellationToken)
+    public Task<long?> FindHighestConsecutiveAsync(Guid issuerId, ElectronicDocumentType type, string prefix, long from, long to, CancellationToken cancellationToken) => FindEdgeConsecutiveAsync(issuerId, type, prefix, from, to, highest: true, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<long?> FindLowestConsecutiveAsync(Guid issuerId, ElectronicDocumentType type, string prefix, long from, long to, CancellationToken cancellationToken) => FindEdgeConsecutiveAsync(issuerId, type, prefix, from, to, highest: false, cancellationToken);
+
+    /// <summary>
+    /// The highest or the lowest consecutive inside a range of numbers. The filter and the sort follow the unique index of
+    /// the number (issuer, type, prefix, consecutive), so the database reads one entry of the index, and only the
+    /// consecutive comes back.
+    /// </summary>
+    private async Task<long?> FindEdgeConsecutiveAsync(Guid issuerId, ElectronicDocumentType type, string prefix, long from, long to, bool highest, CancellationToken cancellationToken)
     {
         var builder = Builders<ElectronicDocumentAggregate>.Filter;
 
@@ -109,13 +119,14 @@ public class ElectronicDocumentRepository(IServiceProvider serviceProvider, IOpt
             & builder.Gte(x => x.Number!.Consecutive, from)
             & builder.Lte(x => x.Number!.Consecutive, to);
 
-        var highest = await GetCollection<ElectronicDocumentAggregate>()
-            .Find(filter)
-            .SortByDescending(x => x.Number!.Consecutive)
-            .Limit(1)
-            .FirstOrDefaultAsync(cancellationToken);
+        var sort = highest ? Builders<ElectronicDocumentAggregate>.Sort.Descending(x => x.Number!.Consecutive) : Builders<ElectronicDocumentAggregate>.Sort.Ascending(x => x.Number!.Consecutive);
 
-        return highest?.Number?.Consecutive;
+        return await GetCollection<ElectronicDocumentAggregate>()
+            .Find(filter)
+            .Sort(sort)
+            .Limit(1)
+            .Project(x => (long?)x.Number!.Consecutive)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc/>

@@ -180,8 +180,8 @@ public class Errors : IErrorCodes
     public static readonly Error ProviderPlanExpiryNoticeIsInvalid = new("178");
 
     /// <summary>
-    /// The numbers already given of a numbering range do not fit in its correction: its next number would be past its last
-    /// number.
+    /// The numbers already used of a numbering range do not fit in its correction: its last number would be below the last
+    /// number used, by this service or by its callers.
     /// </summary>
     public static readonly Error NumberingRangeNextOutOfRange = new("179");
 
@@ -194,4 +194,10 @@ public class Errors : IErrorCodes
     /// The last number of a numbering range is below its first number.
     /// </summary>
     public static readonly Error NumberingRangeEndsBeforeItStarts = new("181");
+
+    /// <summary>
+    /// The correction of a numbering range leaves out documents already numbered: its first number would be above the first
+    /// number a document carries.
+    /// </summary>
+    public static readonly Error NumberingRangeFirstNumberAboveUsed = new("182");
 }

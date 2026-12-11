@@ -202,17 +202,29 @@ public class NumberingRangeAggregate(Guid id) : AggregateRootBase(id), IVersione
     /// <param name="to">The last number authorized.</param>
     /// <param name="validFrom">The first day of the validity, in the time zone of the issuer.</param>
     /// <param name="validUntil">The last day of the validity, in the time zone of the issuer.</param>
+    /// <param name="lowestUsed">The lowest consecutive of the range a document already carries, or null when none does.</param>
+    /// <param name="highestUsed">The highest consecutive of the range a document already carries, or null when none does.</param>
     /// <param name="updatedBy">Who corrected it.</param>
     /// <returns>False when nothing changed.</returns>
     /// <remarks>
+    /// The corrected range keeps inside every number already used, the ones this service gave and the ones its callers
+    /// gave (a caller that numbers its own documents does not move <see cref="Next"/>, so only its documents say how far
+    /// it went):
+    /// <list type="bullet">
+    /// <item>the last number cannot be below the last one used, <c>max(Next - 1, highestUsed)</c>, or the next documents
+    /// would fall outside the resolution (<see cref="Errors.NumberingRangeNextOutOfRange"/>);</item>
+    /// <item>the first number cannot be above the first one a document carries, or that document, validated or still on
+    /// its way (a rejected one is corrected on the same number), would fall outside it
+    /// (<see cref="Errors.NumberingRangeFirstNumberAboveUsed"/>). A number this service gave that no document kept leaves
+    /// nothing outside, so it does not count here.</item>
+    /// </list>
     /// The next number never goes back, so a number already given is never given again: it goes up to the new first
-    /// number when it was below it, and the correction is refused (<see cref="Errors.NumberingRangeNextOutOfRange"/>) when
-    /// the numbers already given do not fit in the corrected range. The alerts of what changed are forgotten, so the watch
+    /// number when it was below it. The alerts of what changed are forgotten, so the watch
     /// raises them again if they still apply. The corrected resolution is announced again with
     /// <see cref="NumberingRangeRegisteredDomainEvent"/>, so the callers that number their own documents take it, and
     /// with <see cref="NumberingRangeCorrectedDomainEvent"/>, which keeps what it was.
     /// </remarks>
-    public bool Correct(string? technicalKey, long from, long to, LocalDate validFrom, LocalDate validUntil, Guid updatedBy)
+    public bool Correct(string? technicalKey, long from, long to, LocalDate validFrom, LocalDate validUntil, long? lowestUsed, long? highestUsed, Guid updatedBy)
     {
         DomainGuard.IsTrue(from < 0, Errors.NumberingRangeIsInvalid);
         DomainGuard.IsTrue(to < from, Errors.NumberingRangeEndsBeforeItStarts);
@@ -222,8 +234,9 @@ public class NumberingRangeAggregate(Guid id) : AggregateRootBase(id), IVersione
         var key = string.IsNullOrWhiteSpace(technicalKey) ? TechnicalKey : technicalKey.Trim();
         var next = Math.Max(Next, from);
 
-        // The next number may be one past the last one: the range is then used up, but every number given fits in it.
-        DomainGuard.IsTrue(next > to + 1, Errors.NumberingRangeNextOutOfRange);
+        // The last number may be the last one used: the range is then used up, but every number used fits in it.
+        DomainGuard.IsTrue(LastUsed(highestUsed) > to, Errors.NumberingRangeNextOutOfRange);
+        DomainGuard.IsTrue(lowestUsed < from, Errors.NumberingRangeFirstNumberAboveUsed);
 
         if (TechnicalKey == key && From == from && To == to && ValidFrom == validFrom && ValidUntil == validUntil)
         {
@@ -386,6 +399,32 @@ public class NumberingRangeAggregate(Guid id) : AggregateRootBase(id), IVersione
     /// <param name="highestUsed">The highest consecutive of the range a document carries, or null when none does.</param>
     /// <returns>The numbers left.</returns>
     public long RemainingAfter(long? highestUsed) => highestUsed is { } used && used >= Next ? Math.Max(0, To - used) : Remaining;
+
+    /// <summary>
+    /// The last number already used: the highest one a document carries or the last one this service gave, whichever is
+    /// higher.
+    /// </summary>
+    /// <param name="highestUsed">The highest consecutive of the range a document carries, or null when none does.</param>
+    /// <returns>The last number used, or null when none was used.</returns>
+    public long? LastUsed(long? highestUsed)
+    {
+        long? given = Next > From ? Next - 1 : null;
+
+        if (given is null || highestUsed is null)
+        {
+            return given ?? highestUsed;
+        }
+
+        return Math.Max(given.Value, highestUsed.Value);
+    }
+
+    /// <summary>
+    /// The next number counting the ones the callers used: one past <see cref="LastUsed"/> when it is at or past
+    /// <see cref="Next"/>.
+    /// </summary>
+    /// <param name="highestUsed">The highest consecutive of the range a document carries, or null when none does.</param>
+    /// <returns>The next number.</returns>
+    public long NextAfter(long? highestUsed) => LastUsed(highestUsed) is { } last && last >= Next ? last + 1 : Next;
 
     private bool Raise(NumberingRangeAlert alert, long remaining)
     {

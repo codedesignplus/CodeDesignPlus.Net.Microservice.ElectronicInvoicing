@@ -79,8 +79,9 @@
     "176": "Cada tramo del plan debe terminar después de los documentos incluidos y del tramo anterior; solo el último puede no tener fin.",
     "177": "Los umbrales del plan deben ser porcentajes entre 1 y 100.",
     "178": "Los días de aviso antes del fin del contrato no pueden ser negativos.",
-    "179": "La corrección deja por fuera números que ya se usaron: el siguiente número no puede quedar después del valor final del rango.",
+    "179": "La corrección deja por fuera números que ya se usaron: el valor final no puede quedar por debajo del último número usado.",
     "180": "La fecha final de la vigencia no puede ser anterior a la fecha inicial.",
-    "181": "El valor final del rango no puede ser menor que el valor inicial."
+    "181": "El valor final del rango no puede ser menor que el valor inicial.",
+    "182": "La corrección deja por fuera documentos ya numerados: el valor inicial no puede quedar por encima del primer número usado."
   }
 }

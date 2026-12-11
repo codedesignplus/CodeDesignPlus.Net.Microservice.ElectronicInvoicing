@@ -211,9 +211,15 @@ public record GetNumberingRangesQuery(ElectronicDocumentType? DocumentType) : IQ
 /// <summary>
 /// Handles <see cref="GetNumberingRangesQuery"/>.
 /// </summary>
+/// <remarks>
+/// The next number and the numbers left count the ones already used, by this service or by its callers: a caller that
+/// numbers its own documents (ms-invoicing) does not move the next number of the range, so the highest consecutive its
+/// documents carry inside the range says how far it went. The same for the ranges of the tenants and of the platform.
+/// </remarks>
 /// <param name="ranges">The repository of the ranges.</param>
+/// <param name="documents">The repository of the documents.</param>
 /// <param name="user">The context of the user.</param>
-public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IUserContext user) : IQueryHandler<GetNumberingRangesQuery, List<NumberingRangeDto>>
+public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IElectronicDocumentRepository documents, IUserContext user) : IQueryHandler<GetNumberingRangesQuery, List<NumberingRangeDto>>
 {
     /// <summary>
     /// Reads the ranges.
@@ -228,8 +234,17 @@ public class GetNumberingRangesQueryHandler(INumberingRangeRepository ranges, IU
         var tenant = IssuerScope.TenantOf(request.PlatformIssuer, user);
 
         var found = await ranges.FindAllAsync(tenant, request.DocumentType, cancellationToken);
+        var dtos = new List<NumberingRangeDto>(found.Count);
 
-        return [.. found.Select(NumberingRangeDto.Of).OrderBy(x => x.DocumentType).ThenBy(x => x.ValidFrom)];
+        // One read of the index per range: an issuer has a handful of ranges.
+        foreach (var range in found)
+        {
+            var highestUsed = await documents.FindHighestConsecutiveAsync(range.IssuerId, range.DocumentType, range.Prefix, range.From, range.To, cancellationToken);
+
+            dtos.Add(NumberingRangeDto.Of(range, highestUsed));
+        }
+
+        return [.. dtos.OrderBy(x => x.DocumentType).ThenBy(x => x.ValidFrom)];
     }
 }
 
@@ -282,14 +297,22 @@ public class NumberingRangeDto
     public long To { get; set; }
 
     /// <summary>
-    /// The next number to give.
+    /// The next number to give: one past the last number used, by this service or by its callers.
     /// </summary>
     /// <example>188</example>
     [NotMoney]
     public long Next { get; set; }
 
     /// <summary>
-    /// How many numbers are left.
+    /// The last number already used, by this service or by its callers; null when none was used. A correction cannot leave
+    /// the last number of the range below it.
+    /// </summary>
+    /// <example>187</example>
+    [NotMoney]
+    public long? LastUsed { get; set; }
+
+    /// <summary>
+    /// How many numbers are left after the last one used.
     /// </summary>
     /// <example>4813</example>
     [NotMoney]
@@ -322,8 +345,9 @@ public class NumberingRangeDto
     /// The range as the service shows it.
     /// </summary>
     /// <param name="range">The range.</param>
+    /// <param name="highestUsed">The highest consecutive of the range a document carries, or null when none does.</param>
     /// <returns>The DTO.</returns>
-    public static NumberingRangeDto Of(NumberingRangeAggregate range) => new()
+    public static NumberingRangeDto Of(NumberingRangeAggregate range, long? highestUsed) => new()
     {
         Id = range.Id,
         DocumentType = range.DocumentType,
@@ -332,8 +356,9 @@ public class NumberingRangeDto
         Prefix = range.Prefix,
         From = range.From,
         To = range.To,
-        Next = range.Next,
-        Remaining = range.Remaining,
+        Next = range.NextAfter(highestUsed),
+        LastUsed = range.LastUsed(highestUsed),
+        Remaining = range.RemainingAfter(highestUsed),
         ValidFrom = range.ValidFrom,
         ValidUntil = range.ValidUntil,
         Source = range.Source,

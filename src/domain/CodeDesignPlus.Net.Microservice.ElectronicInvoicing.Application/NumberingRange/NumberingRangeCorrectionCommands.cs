@@ -47,11 +47,18 @@ public class CorrectNumberingRangeValidator : AbstractValidator<CorrectNumbering
 /// <remarks>
 /// The range must be of the issuer of the scope: one of another issuer or a deleted one is not found (<c>235</c>), as one
 /// that does not exist. A correction that changes nothing publishes nothing.
+/// <para>
+/// The numbers already used come from the documents of the issuer with the type and the prefix of the range, inside the
+/// range as it is stored: a caller that numbers its own documents (ms-invoicing) does not move the next number of the
+/// range, so only its documents say how far it went. The corrected range must keep them all inside (<c>179</c> and
+/// <c>182</c>). A conflict reads the range and the documents again.
+/// </para>
 /// </remarks>
 /// <param name="ranges">The repository of the ranges.</param>
+/// <param name="documents">The repository of the documents.</param>
 /// <param name="user">The context of the user.</param>
 /// <param name="pubsub">The bus where the events are published.</param>
-public class CorrectNumberingRangeCommandHandler(INumberingRangeRepository ranges, IUserContext user, IPubSub pubsub) : ICommandHandler<CorrectNumberingRangeCommand>
+public class CorrectNumberingRangeCommandHandler(INumberingRangeRepository ranges, IElectronicDocumentRepository documents, IUserContext user, IPubSub pubsub) : ICommandHandler<CorrectNumberingRangeCommand>
 {
     /// <summary>
     /// Corrects the range.
@@ -65,7 +72,21 @@ public class CorrectNumberingRangeCommandHandler(INumberingRangeRepository range
 
         var tenant = IssuerScope.TenantOf(request.PlatformIssuer, user);
 
-        await OwnedRange.ChangeAsync(ranges, pubsub, request.Id, tenant, range => range.Correct(request.TechnicalKey, request.From, request.To, request.ValidFrom, request.ValidUntil, user.IdUser), cancellationToken);
+        long? lowestUsed = null;
+        long? highestUsed = null;
+
+        await OwnedRange.ChangeAsync(
+            ranges,
+            pubsub,
+            request.Id,
+            tenant,
+            range => range.Correct(request.TechnicalKey, request.From, request.To, request.ValidFrom, request.ValidUntil, lowestUsed, highestUsed, user.IdUser),
+            cancellationToken,
+            async range =>
+            {
+                lowestUsed = await documents.FindLowestConsecutiveAsync(range.IssuerId, range.DocumentType, range.Prefix, range.From, range.To, cancellationToken);
+                highestUsed = await documents.FindHighestConsecutiveAsync(range.IssuerId, range.DocumentType, range.Prefix, range.From, range.To, cancellationToken);
+            });
 
         return Unit.Value;
     }
@@ -192,8 +213,9 @@ internal static class OwnedRange
     /// <param name="tenant">The tenant of the issuer of the scope.</param>
     /// <param name="change">The change; false when there was nothing to change.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="read">What the change needs to read about the range found, before it runs; read again on each attempt.</param>
     /// <exception cref="Exceptions.CodeDesignPlusException">Thrown with <c>235</c> when the range does not exist, is deleted or is of another issuer.</exception>
-    public static async Task ChangeAsync(INumberingRangeRepository ranges, IPubSub pubsub, Guid id, Guid tenant, Func<NumberingRangeAggregate, bool> change, CancellationToken cancellationToken)
+    public static async Task ChangeAsync(INumberingRangeRepository ranges, IPubSub pubsub, Guid id, Guid tenant, Func<NumberingRangeAggregate, bool> change, CancellationToken cancellationToken, Func<NumberingRangeAggregate, Task>? read = null)
     {
         NumberingRangeAggregate? saved = null;
 
@@ -205,6 +227,11 @@ internal static class OwnedRange
                 // A range of another issuer is not found, as one that does not exist: its id says nothing to this scope. A
                 // deleted one is not found either: correcting or activating it would bring it back.
                 ApplicationGuard.IsTrue(range is null || range.IsDeleted || range.Tenant != tenant, Errors.NumberingRangeNotFound);
+
+                if (read is not null)
+                {
+                    await read(range!);
+                }
 
                 return range!;
             },

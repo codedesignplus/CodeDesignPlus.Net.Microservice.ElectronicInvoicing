@@ -169,6 +169,34 @@ public class ElectronicDocumentNumberTest
         Assert.Null(highest);
     }
 
+    [Fact]
+    public async Task FindLowestConsecutiveAsync_DocumentsInsideAndOutsideTheRange_ReturnsTheLowestInside()
+    {
+        // Arrange
+        foreach (var consecutive in new long[] { 900, 40, 17, 5 })
+        {
+            await documents.CreateIfAbsentAsync(Numbered("FAC", consecutive), CancellationToken.None);
+        }
+
+        await documents.CreateIfAbsentAsync(Numbered("OTRO", 11), CancellationToken.None);
+
+        // Act
+        var lowest = await documents.FindLowestConsecutiveAsync(IssuerAggregate.IdFor(TestData.Tenant), ElectronicDocumentType.Invoice, "FAC", 10, 100, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(17L, lowest);
+    }
+
+    [Fact]
+    public async Task FindLowestConsecutiveAsync_NoDocumentInTheRange_ReturnsNull()
+    {
+        // Act
+        var lowest = await documents.FindLowestConsecutiveAsync(IssuerAggregate.IdFor(TestData.Tenant), ElectronicDocumentType.Invoice, "FAC", 1, 100, CancellationToken.None);
+
+        // Assert
+        Assert.Null(lowest);
+    }
+
     private IMongoCollection<MongoDB.Bson.BsonDocument> Collection()
     {
         var options = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<CodeDesignPlus.Net.Mongo.Abstractions.Options.MongoOptions>>().Value;
