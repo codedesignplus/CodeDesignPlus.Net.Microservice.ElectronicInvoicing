@@ -86,4 +86,39 @@ public sealed record IssuerMandate(string Version, Instant AcceptedAt, Guid Acce
 /// <param name="Xml">The signed XML of the document.</param>
 /// <param name="AttachedDocument">The attached document the tax authority answers with.</param>
 /// <param name="Pdf">The graphic representation.</param>
-public sealed record DocumentFiles(StoredFile? Xml, StoredFile? AttachedDocument, StoredFile? Pdf);
+/// <remarks>
+/// The files are complete only with the three: the XML is what the issuer keeps, and the attached document with the
+/// graphic representation is what the buyer receives (pendings/661). With one missing the document cannot be delivered,
+/// so its files are asked for again until they run out of retries.
+/// </remarks>
+public sealed record DocumentFiles(StoredFile? Xml, StoredFile? AttachedDocument, StoredFile? Pdf)
+{
+    /// <summary>
+    /// Whether the XML, the attached document and the graphic representation are all kept.
+    /// </summary>
+    /// <param name="files">The files, if any.</param>
+    /// <returns>True with the three files.</returns>
+    public static bool AreComplete(DocumentFiles? files) => files is { Xml: not null, AttachedDocument: not null, Pdf: not null };
+
+    /// <summary>
+    /// The files kept before, filled in with the ones of a later round: a file of the later round replaces the kept one,
+    /// and a file missing in it keeps the one kept before.
+    /// </summary>
+    /// <param name="kept">The files kept before, if any.</param>
+    /// <param name="later">The files of the later round, if any.</param>
+    /// <returns>The files after both rounds; null when neither has any.</returns>
+    public static DocumentFiles? Fill(DocumentFiles? kept, DocumentFiles? later)
+    {
+        if (later is null)
+        {
+            return kept;
+        }
+
+        if (kept is null)
+        {
+            return later;
+        }
+
+        return new DocumentFiles(later.Xml ?? kept.Xml, later.AttachedDocument ?? kept.AttachedDocument, later.Pdf ?? kept.Pdf);
+    }
+}

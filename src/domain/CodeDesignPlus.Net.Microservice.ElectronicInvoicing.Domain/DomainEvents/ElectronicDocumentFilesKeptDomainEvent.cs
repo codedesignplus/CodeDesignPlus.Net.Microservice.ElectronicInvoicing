@@ -1,12 +1,14 @@
 namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.DomainEvents;
 
 /// <summary>
-/// The files of a document validated without them were kept in ms-filestorage afterwards: whoever waited for them (to send
-/// the document to the buyer) can take them now. A document validated with its files does not raise it; its
+/// The files of a document validated without all of them were kept in ms-filestorage afterwards: whoever waited for them
+/// (to send the document to the buyer) can take them now. It is raised only with the three files (the XML, the attached
+/// document and the graphic representation, pendings/661). A document validated with the three does not raise it; its
 /// <see cref="ElectronicDocumentValidatedDomainEvent"/> already carries them.
 /// </summary>
 /// <remarks>
-/// The callers filter by <see cref="Reference"/> what is theirs.
+/// The callers filter by <see cref="Reference"/> what is theirs. The attached document and the graphic representation are
+/// nullable in the contract only because it was published so; this service always fills them in.
 /// </remarks>
 /// <param name="aggregateId">The id of the document.</param>
 /// <param name="tenant">The tenant that issues the document.</param>
@@ -16,8 +18,8 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.DomainEvent
 /// <param name="prefix">The prefix of its number.</param>
 /// <param name="consecutive">The consecutive of its number.</param>
 /// <param name="xml">The signed XML in ms-filestorage.</param>
-/// <param name="attachedDocument">The attached document the tax authority answered with, when it could be kept.</param>
-/// <param name="pdf">The graphic representation, when it could be kept.</param>
+/// <param name="attachedDocument">The attached document the tax authority answered with.</param>
+/// <param name="pdf">The graphic representation.</param>
 /// <param name="eventId">The id of the event.</param>
 /// <param name="occurredAt">When the event occurred.</param>
 /// <param name="metadata">The metadata of the event.</param>

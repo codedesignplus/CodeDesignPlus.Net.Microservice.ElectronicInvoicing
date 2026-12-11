@@ -111,9 +111,9 @@ public class ProcessElectronicDocumentCommandHandlerTest
         // Arrange
         ValidateWithoutFiles();
 
-        var xml = StoredFile.Create(Guid.NewGuid(), "electronic-documents", "SETP990000000.xml", ".xml", "application/xml", 3);
+        var xml = Xml();
 
-        files.Setup(x => x.StoreAsync(TestData.Tenant, document.Id, It.IsAny<ProviderFiles>(), It.IsAny<CancellationToken>())).ReturnsAsync(new DocumentFiles(xml, null, null));
+        Stores(new DocumentFiles(xml, Attached(), Pdf()));
 
         // Act
         var outcome = await Run();
@@ -152,6 +152,158 @@ public class ProcessElectronicDocumentCommandHandlerTest
 
         // Assert
         Assert.Equal((ProcessOutcome.Stalled, (Instant?)TestData.Now, 1), (outcome, document.FilesStalledAt, pubsub.Published().OfType<ElectronicDocumentFilesStalledDomainEvent>().Count()));
+    }
+
+    [Fact]
+    public async Task Handle_ProviderAcceptsWithTheThreeFiles_KeepsThemWithoutAskingAgain()
+    {
+        // Arrange
+        Answers(ProviderDocumentStatus.Accepted, "cufe-1");
+        Stores(new DocumentFiles(Xml(), Attached(), Pdf()));
+
+        // Act
+        await Run();
+
+        // Assert
+        Assert.Equal((false, 0, (Instant?)null), (document.MissingFiles, document.FilesAttempts, document.NextCheckAt));
+    }
+
+    [Fact]
+    public async Task Handle_ProviderAcceptsWithoutThePdf_AsksForTheFilesAgain()
+    {
+        // Arrange
+        Answers(ProviderDocumentStatus.Accepted, "cufe-1");
+        Stores(new DocumentFiles(Xml(), Attached(), null));
+
+        // Act
+        await Run();
+
+        // Assert
+        Assert.Equal((true, 1, (Instant?)(TestData.Now + Duration.FromMinutes(1))), (document.FilesPending, document.FilesAttempts, document.NextCheckAt));
+    }
+
+    [Fact]
+    public async Task Handle_ValidatedFilesArriveWithoutThePdf_WaitsAndAnnouncesNoFiles()
+    {
+        // Arrange
+        ValidateWithoutFiles();
+        Stores(new DocumentFiles(Xml(), Attached(), null));
+
+        // Act
+        var outcome = await Run();
+
+        // Assert
+        Assert.Equal((ProcessOutcome.Waiting, 0, true), (outcome, pubsub.Published().OfType<ElectronicDocumentFilesKeptDomainEvent>().Count(), document.FilesPending));
+    }
+
+    [Fact]
+    public async Task Handle_ValidatedFilesArriveWithoutTheAttachedDocument_WaitsAndAnnouncesNoFiles()
+    {
+        // Arrange
+        ValidateWithoutFiles();
+        Stores(new DocumentFiles(Xml(), null, Pdf()));
+
+        // Act
+        var outcome = await Run();
+
+        // Assert
+        Assert.Equal((ProcessOutcome.Waiting, 0, true), (outcome, pubsub.Published().OfType<ElectronicDocumentFilesKeptDomainEvent>().Count(), document.FilesPending));
+    }
+
+    [Fact]
+    public async Task Handle_ValidatedFilesArriveWithoutTheXml_WaitsAndAnnouncesNoFiles()
+    {
+        // Arrange
+        ValidateWithoutFiles();
+        Stores(new DocumentFiles(null, Attached(), Pdf()));
+
+        // Act
+        var outcome = await Run();
+
+        // Assert
+        Assert.Equal((ProcessOutcome.Waiting, 0, true), (outcome, pubsub.Published().OfType<ElectronicDocumentFilesKeptDomainEvent>().Count(), document.FilesPending));
+    }
+
+    [Fact]
+    public async Task Handle_LastAttemptWithoutThePdf_StallsAndAnnouncesIt()
+    {
+        // Arrange
+        ValidateWithoutFiles();
+        Stores(new DocumentFiles(Xml(), Attached(), null));
+        ExhaustAllButOneAttempt();
+
+        // Act
+        var outcome = await Run();
+
+        // Assert
+        Assert.Equal((ProcessOutcome.Stalled, 1), (outcome, pubsub.Published().OfType<ElectronicDocumentFilesStalledDomainEvent>().Count()));
+    }
+
+    [Fact]
+    public async Task Handle_LastAttemptWithoutTheAttachedDocument_StallsAndAnnouncesIt()
+    {
+        // Arrange
+        ValidateWithoutFiles();
+        Stores(new DocumentFiles(Xml(), null, Pdf()));
+        ExhaustAllButOneAttempt();
+
+        // Act
+        var outcome = await Run();
+
+        // Assert
+        Assert.Equal((ProcessOutcome.Stalled, 1), (outcome, pubsub.Published().OfType<ElectronicDocumentFilesStalledDomainEvent>().Count()));
+    }
+
+    [Fact]
+    public async Task Handle_LastAttemptWithoutTheXml_StallsAndAnnouncesIt()
+    {
+        // Arrange
+        ValidateWithoutFiles();
+        Stores(new DocumentFiles(null, Attached(), Pdf()));
+        ExhaustAllButOneAttempt();
+
+        // Act
+        var outcome = await Run();
+
+        // Assert
+        Assert.Equal((ProcessOutcome.Stalled, 1), (outcome, pubsub.Published().OfType<ElectronicDocumentFilesStalledDomainEvent>().Count()));
+    }
+
+    [Fact]
+    public async Task Handle_RoundBringsTheFileAnEarlierRoundMissed_KeepsTheThreeAndAnnouncesThem()
+    {
+        // Arrange
+        var xml = Xml();
+        var pdf = Pdf();
+        var attached = Attached();
+
+        document.Validate("provider-1", "cufe-1", null, new LocalDate(2026, 11, 4), "Aprobada", new DocumentFiles(xml, null, pdf), TestData.Now);
+        document.GetAndClearEvents();
+        Stores(new DocumentFiles(null, attached, null));
+
+        // Act
+        var outcome = await Run();
+
+        // Assert
+        var kept = Assert.Single(pubsub.Published().OfType<ElectronicDocumentFilesKeptDomainEvent>());
+
+        Assert.Equal((ProcessOutcome.FilesKept, xml.Id, attached.Id, pdf.Id), (outcome, kept.Xml.Id, kept.AttachedDocument!.Id, kept.Pdf!.Id));
+    }
+
+    private static StoredFile Xml() => StoredFile.Create(Guid.NewGuid(), "electronic-documents", "SETP990000000.xml", ".xml", "application/xml", 3);
+
+    private static StoredFile Attached() => StoredFile.Create(Guid.NewGuid(), "electronic-documents", "SETP990000000-attached.xml", ".xml", "application/xml", 3);
+
+    private static StoredFile Pdf() => StoredFile.Create(Guid.NewGuid(), "electronic-documents", "SETP990000000.pdf", ".pdf", "application/pdf", 3);
+
+    private void Stores(DocumentFiles stored) => files.Setup(x => x.StoreAsync(TestData.Tenant, document.Id, It.IsAny<ProviderFiles>(), It.IsAny<CancellationToken>())).ReturnsAsync(stored);
+
+    private void ExhaustAllButOneAttempt()
+    {
+        for (var i = 1; i < settings.StatusCheck.MaxAttempts; i++)
+        {
+            document.RecordMissingFiles(null, TestData.Now, TestData.Now, settings.StatusCheck.MaxAttempts);
+        }
     }
 
     /// <summary>

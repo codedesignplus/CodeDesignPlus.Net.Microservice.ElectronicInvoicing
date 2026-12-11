@@ -51,7 +51,7 @@
     "147": "O emissor é obrigatório.",
     "149": "O id do emissor no provedor é obrigatório.",
     "150": "O motivo da suspensão é obrigatório.",
-    "151": "O XML do documento validado é obrigatório para guardar seus arquivos.",
+    "151": "O XML, o AttachedDocument e a representação gráfica (PDF) do documento validado são obrigatórios para guardar seus arquivos.",
     "152": "A data de vencimento não pode ser anterior à data de emissão.",
     "153": "Um emissor com um provedor de testes não pode passar para produção: seus documentos nunca chegam à autoridade tributária.",
     "154": "O emissor da plataforma não pode usar um provedor de testes.",

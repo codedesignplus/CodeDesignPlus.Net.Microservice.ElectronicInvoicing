@@ -2,8 +2,9 @@ namespace CodeDesignPlus.Net.Microservice.ElectronicInvoicing.Domain.DomainEvent
 
 /// <summary>
 /// The tax authority validated an electronic document, but its files ran out of retries without being kept in
-/// ms-filestorage; this service stops asking for them until someone retries the document. The issuer must keep the XML,
-/// so whoever originated the document tells its role.
+/// ms-filestorage (any of the XML, the attached document or the graphic representation is missing); this service stops
+/// asking for them until someone retries the document. The issuer must keep the XML and the buyer receives the attached
+/// document with the graphic representation, so whoever originated the document tells its role (pendings/661).
 /// </summary>
 /// <param name="aggregateId">The id of the document.</param>
 /// <param name="tenant">The tenant that issues the document.</param>

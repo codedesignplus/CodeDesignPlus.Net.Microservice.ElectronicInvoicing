@@ -137,10 +137,13 @@ public sealed class SimulatedProvider(IOptions<SimulatedOptions> options, ISimul
         }
 
         var name = number.ToString();
-        var xml = Encoding.UTF8.GetBytes(XmlOf(found, name));
+        var signed = XmlOf(found, name);
+        var xml = Encoding.UTF8.GetBytes(signed);
+        var attached = Encoding.UTF8.GetBytes(AttachedDocumentOf(found, name, signed));
         var pdf = SimulatedGraphicRepresentation.Render(Texts(), issuer, found.ToProviderDocument(), number, CufeOf(found), found.IssueDate);
 
-        return new ProviderFiles(new ProviderFile($"{name}.xml", xml), null, new ProviderFile($"{name}.pdf", pdf));
+        // A real provider hands the three files, and a validated document is kept only with the three (pendings/661).
+        return new ProviderFiles(new ProviderFile($"{name}.xml", xml), new ProviderFile($"{name}-attached.xml", attached), new ProviderFile($"{name}.pdf", pdf));
     }
 
     /// <inheritdoc/>
@@ -225,6 +228,22 @@ public sealed class SimulatedProvider(IOptions<SimulatedOptions> options, ISimul
                 new XAttribute("saleCode", pointOfSale.SaleCode),
                 new XAttribute("subtotal", document.Content.Totals.Subtotal)));
         }
+
+        return root.ToString(SaveOptions.DisableFormatting);
+    }
+
+    /// <summary>
+    /// The simulated attached document: the container that a real provider hands with the document and the answer of the
+    /// tax authority, which the buyer receives with the graphic representation. It wraps the simulated XML.
+    /// </summary>
+    private static string AttachedDocumentOf(SimulatedProviderDocument document, string name, string signed)
+    {
+        var root = new XElement(
+            "SimulatedAttachedDocument",
+            new XAttribute("number", name),
+            new XAttribute("cufe", CufeOf(document)),
+            new XElement("Document", new XCData(signed)),
+            new XElement("ApplicationResponse", new XAttribute("status", "Accepted")));
 
         return root.ToString(SaveOptions.DisableFormatting);
     }

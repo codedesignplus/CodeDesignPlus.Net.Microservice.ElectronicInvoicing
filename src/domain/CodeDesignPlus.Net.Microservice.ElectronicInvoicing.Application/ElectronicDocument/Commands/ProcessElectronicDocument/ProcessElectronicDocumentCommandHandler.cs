@@ -238,7 +238,8 @@ public class ProcessElectronicDocumentCommandHandler(
             {
                 x.Validate(id, state.Cufe, state.Number, state.IssueDate, state.Raw, stored, now);
 
-                // Without its XML it is asked for again: the issuer must keep it.
+                // Without any of its three files it is asked for again: the issuer must keep the XML and the buyer
+                // receives the attached document with the graphic representation (pendings/661).
                 if (x.MissingFiles)
                 {
                     RecordMissingFiles(x, stored, now);
@@ -326,12 +327,18 @@ public class ProcessElectronicDocumentCommandHandler(
         }
 
         var stalled = false;
+        var kept = false;
 
         var saved = await SaveAsync(document, x =>
         {
-            if (stored?.Xml is not null)
+            // What this round brought fills in what an earlier round kept: the files are kept once the three are there.
+            var files = DocumentFiles.Fill(x.Files, stored);
+
+            kept = DocumentFiles.AreComplete(files);
+
+            if (kept)
             {
-                x.KeepFiles(stored, now);
+                x.KeepFiles(files!, now);
             }
             else
             {
@@ -346,7 +353,7 @@ public class ProcessElectronicDocumentCommandHandler(
             return ProcessOutcome.Skipped;
         }
 
-        if (stored?.Xml is not null)
+        if (kept)
         {
             // The email of the buyer waited for the files.
             if (providerIssuer is not null && provider is not null)

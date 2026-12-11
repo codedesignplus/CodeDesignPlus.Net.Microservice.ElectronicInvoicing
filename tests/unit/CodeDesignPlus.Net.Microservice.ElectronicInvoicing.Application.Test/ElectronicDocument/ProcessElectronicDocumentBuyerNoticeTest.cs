@@ -19,6 +19,7 @@ public class ProcessElectronicDocumentBuyerNoticeTest
 
     private readonly StoredFile xml = StoredFile.Create(Guid.Parse("cc000000-0000-4000-8000-000000000001"), "electronic-documents", "SETP990000000.xml", ".xml", "application/xml", 3);
     private readonly StoredFile pdf = StoredFile.Create(Guid.Parse("cc000000-0000-4000-8000-000000000002"), "electronic-documents", "SETP990000000.pdf", ".pdf", "application/pdf", 4);
+    private readonly StoredFile attached = StoredFile.Create(Guid.Parse("cc000000-0000-4000-8000-000000000003"), "electronic-documents", "SETP990000000-attached.xml", ".xml", "application/xml", 5);
 
     private readonly Mock<IElectronicDocumentRepository> repository = new();
     private readonly Mock<IIssuerRepository> issuers = new();
@@ -46,7 +47,7 @@ public class ProcessElectronicDocumentBuyerNoticeTest
         issuers.EmulateOptimisticUpdate<IIssuerRepository, IssuerAggregate>();
         provider.Setup(x => x.Capabilities).Returns(Fakes.Capabilities());
         factory.Setup(x => x.Find("Simulated")).Returns(provider.Object);
-        files.Setup(x => x.StoreAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ProviderFiles>(), It.IsAny<CancellationToken>())).ReturnsAsync(new DocumentFiles(xml, null, pdf));
+        files.Setup(x => x.StoreAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ProviderFiles>(), It.IsAny<CancellationToken>())).ReturnsAsync(new DocumentFiles(xml, attached, pdf));
         provider.Setup(x => x.GetFilesAsync(It.IsAny<ProviderIssuer>(), It.IsAny<ProviderDocumentLookup>(), It.IsAny<CancellationToken>())).ReturnsAsync(ProviderFiles.None);
 
         Answers(ProviderDocumentStatus.Accepted, "cufe-1");
@@ -216,6 +217,21 @@ public class ProcessElectronicDocumentBuyerNoticeTest
         document.Validate("provider-1", "cufe-1", null, new LocalDate(2026, 11, 4), "Accepted", null, TestData.Now);
         document.GetAndClearEvents();
         files.Setup(x => x.StoreAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ProviderFiles>(), It.IsAny<CancellationToken>())).ReturnsAsync(new DocumentFiles(null, null, pdf));
+
+        // Act
+        await Run();
+
+        // Assert
+        Assert.Empty(Emails());
+    }
+
+    [Fact]
+    public async Task Handle_FilesWithoutTheAttachedDocument_AsksForNoEmail()
+    {
+        // Arrange
+        document.Validate("provider-1", "cufe-1", null, new LocalDate(2026, 11, 4), "Accepted", null, TestData.Now);
+        document.GetAndClearEvents();
+        files.Setup(x => x.StoreAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ProviderFiles>(), It.IsAny<CancellationToken>())).ReturnsAsync(new DocumentFiles(xml, null, pdf));
 
         // Act
         await Run();

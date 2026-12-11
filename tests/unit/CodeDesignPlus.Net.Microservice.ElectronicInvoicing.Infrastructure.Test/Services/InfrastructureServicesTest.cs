@@ -231,6 +231,22 @@ public class SimulatedProviderTest
     }
 
     [Fact]
+    public async Task GetFilesAsync_Invoice_HandsOverTheAttachedDocumentWithTheXmlInside()
+    {
+        // Arrange
+        var provider = Provider();
+        var submission = await provider.SubmitAsync(Issuer(), Document(), CancellationToken.None);
+
+        // Act
+        var files = await provider.GetFilesAsync(Issuer(), new ProviderDocumentLookup(ElectronicDocumentType.Invoice, submission.ProviderDocumentId, null, "key"), CancellationToken.None);
+
+        // Assert
+        var attached = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(files.AttachedDocument!.Content)).Root!;
+
+        Assert.Equal((true, System.Text.Encoding.UTF8.GetString(files.Xml!.Content)), (files.AttachedDocument.Name.EndsWith("-attached.xml", StringComparison.Ordinal), attached.Element("Document")!.Value));
+    }
+
+    [Fact]
     public async Task GetFilesAsync_Invoice_HasNoRegisterInItsXml()
     {
         // Arrange

@@ -35,10 +35,11 @@ public class ElectronicDocumentRepository(IServiceProvider serviceProvider, IOpt
             & builder.Lte(x => x.NextCheckAt, now)
             & builder.Eq(x => x.StalledAt, null);
 
-        // A validated document without its XML asks for its files again. The ones validated before the files were
-        // retried have no next look (null): they are due as they are, with no backfill.
+        // A validated document without any of its three files (the XML, the attached document or the graphic
+        // representation, pendings/661) asks for them again. The ones validated before the files were retried have no
+        // next look (null): they are due as they are, with no backfill. `Eq(…, null)` also matches a missing `Files`.
         var missingFiles = builder.Eq(x => x.Status, ElectronicDocumentStatus.Validated)
-            & builder.Eq(x => x.Files!.Xml, null)
+            & (builder.Eq(x => x.Files!.Xml, null) | builder.Eq(x => x.Files!.AttachedDocument, null) | builder.Eq(x => x.Files!.Pdf, null))
             & builder.Eq(x => x.FilesStalledAt, null)
             & (builder.Eq(x => x.NextCheckAt, null) | builder.Lte(x => x.NextCheckAt, now));
 

@@ -102,7 +102,7 @@ public class ElectronicDocumentRepositoryTest
     }
 
     [Fact]
-    public async Task FindDueAsync_ValidatedWithoutTheirXml_ReturnsThoseStillAskingForTheirFiles()
+    public async Task FindDueAsync_ValidatedWithoutAnyOfTheirFiles_ReturnsThoseStillAskingForTheirFiles()
     {
         // Arrange
         ElectronicDocumentAggregate Validated(DocumentFiles? files)
@@ -114,16 +114,23 @@ public class ElectronicDocumentRepositoryTest
             return document;
         }
 
-        var xml = CodeDesignPlus.Net.ValueObjects.FileServer.File.Create(Guid.NewGuid(), "electronic-documents", "SETP1.xml", ".xml", "application/xml", 3);
+        static CodeDesignPlus.Net.ValueObjects.FileServer.File FileOf(string name, string extension, string contentType) => CodeDesignPlus.Net.ValueObjects.FileServer.File.Create(Guid.NewGuid(), "electronic-documents", name, extension, contentType, 3);
+
+        var xml = FileOf("SETP1.xml", ".xml", "application/xml");
+        var attached = FileOf("SETP1-attached.xml", ".xml", "application/xml");
+        var pdf = FileOf("SETP1.pdf", ".pdf", "application/pdf");
         var withoutFiles = Validated(null);
-        var withXml = Validated(new DocumentFiles(xml, null, null));
+        var withoutPdf = Validated(new DocumentFiles(xml, attached, null));
+        var withoutAttached = Validated(new DocumentFiles(xml, null, pdf));
+        var withoutXml = Validated(new DocumentFiles(null, attached, pdf));
+        var complete = Validated(new DocumentFiles(xml, attached, pdf));
         var stalled = Validated(null);
         var later = Validated(null);
 
         stalled.RecordMissingFiles(null, TestData.Now, TestData.Now, 1);
         later.RecordMissingFiles(null, TestData.Now, TestData.Now + Duration.FromDays(3650), 5);
 
-        foreach (var document in new[] { withoutFiles, withXml, stalled, later })
+        foreach (var document in new[] { withoutFiles, withoutPdf, withoutAttached, withoutXml, complete, stalled, later })
         {
             await documents.CreateIfAbsentAsync(document, CancellationToken.None);
         }
@@ -132,7 +139,9 @@ public class ElectronicDocumentRepositoryTest
         var found = await documents.FindDueAsync(TestData.Now + Duration.FromMinutes(1), 1000, CancellationToken.None);
 
         // Assert
-        Assert.Equal((true, false, false, false), (found.Any(x => x.Id == withoutFiles.Id), found.Any(x => x.Id == withXml.Id), found.Any(x => x.Id == stalled.Id), found.Any(x => x.Id == later.Id)));
+        bool Due(ElectronicDocumentAggregate document) => found.Any(x => x.Id == document.Id);
+
+        Assert.Equal((true, true, true, true, false, false, false), (Due(withoutFiles), Due(withoutPdf), Due(withoutAttached), Due(withoutXml), Due(complete), Due(stalled), Due(later)));
     }
 
     [Fact]

@@ -158,7 +158,7 @@ public class ElectronicDocumentAggregate(Guid id) : AggregateRootBase(id), IVers
 
     /// <summary>
     /// How many times the files of the validated document were asked for and not kept: the tax authority validated it,
-    /// but its XML is not in ms-filestorage yet.
+    /// but its XML, its attached document or its graphic representation is not in ms-filestorage yet.
     /// </summary>
     /// <remarks>
     /// A member and not an argument of the constructor: the documents saved before it existed read it as zero.
@@ -175,9 +175,11 @@ public class ElectronicDocumentAggregate(Guid id) : AggregateRootBase(id), IVers
     public Instant? FilesStalledAt { get; private set; }
 
     /// <summary>
-    /// Whether the document is validated and its XML is not kept: the issuer must keep it, so it is asked for again.
+    /// Whether the document is validated and any of its files is not kept: the issuer must keep the XML and the buyer
+    /// receives the attached document with the graphic representation, so the missing ones are asked for again
+    /// (pendings/661).
     /// </summary>
-    public bool MissingFiles => Status == ElectronicDocumentStatus.Validated && Files?.Xml is null;
+    public bool MissingFiles => Status == ElectronicDocumentStatus.Validated && !DocumentFiles.AreComplete(Files);
 
     /// <summary>
     /// Whether the files of the validated document are still being asked for: missing and not out of retries.
@@ -399,12 +401,12 @@ public class ElectronicDocumentAggregate(Guid id) : AggregateRootBase(id), IVers
     /// <summary>
     /// The files of the validated document are kept in ms-filestorage, and whoever waited for them is told.
     /// </summary>
-    /// <param name="files">The files stored, with the XML.</param>
+    /// <param name="files">The files stored: the XML, the attached document and the graphic representation.</param>
     /// <param name="now">The current instant.</param>
     public void KeepFiles(DocumentFiles files, Instant now)
     {
         DomainGuard.IsFalse(Status == ElectronicDocumentStatus.Validated, Errors.DocumentStatusDoesNotAllowIt);
-        DomainGuard.IsNull(files?.Xml, Errors.FilesAreRequired);
+        DomainGuard.IsFalse(DocumentFiles.AreComplete(files), Errors.FilesAreRequired);
 
         Files = files;
         FilesStalledAt = null;
@@ -421,7 +423,7 @@ public class ElectronicDocumentAggregate(Guid id) : AggregateRootBase(id), IVers
     /// The files of the validated document could not be kept this time. They are asked for again later and, after the
     /// configured attempts, the document is announced instead of retrying for ever.
     /// </summary>
-    /// <param name="partial">What could be kept, if anything; the XML is missing.</param>
+    /// <param name="partial">What could be kept this time, if anything; it fills in what was kept before.</param>
     /// <param name="now">The current instant.</param>
     /// <param name="nextCheckAt">When to ask for them again.</param>
     /// <param name="maxAttempts">How many attempts before announcing it.</param>
@@ -430,7 +432,7 @@ public class ElectronicDocumentAggregate(Guid id) : AggregateRootBase(id), IVers
     {
         DomainGuard.IsFalse(Status == ElectronicDocumentStatus.Validated, Errors.DocumentStatusDoesNotAllowIt);
 
-        Files = partial ?? Files;
+        Files = DocumentFiles.Fill(Files, partial);
         FilesAttempts++;
         LeasedUntil = null;
         LastCheckAt = now;
