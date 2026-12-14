@@ -402,8 +402,9 @@ public class WatchNumberingRangesCommandHandler(INumberingRangeRepository ranges
         var now = clock.GetCurrentInstant();
         var alerts = options.Value.NumberingAlerts;
 
-        // A day of margin on the zone: every zone is within a day of UTC.
-        var watched = await ranges.FindWatchedAsync(now.InUtc().Date.PlusDays(-1), cancellationToken);
+        // Every active range: which day it is, and so whether a range already ended, is known only on the calendar of its
+        // issuer (Kappali pendings/793).
+        var watched = await ranges.FindWatchedAsync(cancellationToken);
         var zones = new Dictionary<Guid, DateTimeZone>();
         var raised = 0;
         var failed = 0;
@@ -426,6 +427,13 @@ public class WatchNumberingRangesCommandHandler(INumberingRangeRepository ranges
                 }
 
                 var today = now.InZone(zone).Date;
+
+                // An ended range raises nothing (CheckRunningOut says so too): its numbers are not counted.
+                if (today > range.ValidUntil)
+                {
+                    continue;
+                }
+
                 var highestUsed = range.Source == NumberingSource.Platform ? await documents.FindHighestConsecutiveAsync(range.IssuerId, range.DocumentType, range.Prefix, range.From, range.To, cancellationToken) : null;
                 NumberingRangeAggregate? saved = null;
 

@@ -212,7 +212,7 @@ public class WatchNumberingRangesCommandHandlerTest
         range = TestData.Range(issuer);
         range.GetAndClearEvents();
 
-        ranges.Setup(x => x.FindWatchedAsync(It.IsAny<LocalDate>(), It.IsAny<CancellationToken>())).ReturnsAsync([range]);
+        ranges.Setup(x => x.FindWatchedAsync(It.IsAny<CancellationToken>())).ReturnsAsync([range]);
         ranges.Setup(x => x.FindAsync<NumberingRangeAggregate>(range.Id, It.IsAny<CancellationToken>())).ReturnsAsync(range);
         ranges.EmulateOptimisticUpdate<INumberingRangeRepository, NumberingRangeAggregate>();
         issuers.Setup(x => x.FindAsync<IssuerAggregate>(issuer.Id, It.IsAny<CancellationToken>())).ReturnsAsync(issuer);
@@ -247,6 +247,58 @@ public class WatchNumberingRangesCommandHandlerTest
 
         // Assert
         Assert.Equal((true, 0), (exception is InvalidOperationException, pubsub.Published().Count()));
+    }
+
+    /// <summary>
+    /// A range of an issuer in Tijuana that ends on December 31: at 19:30 of that day there it is already January 1 in UTC,
+    /// and the range is still valid on its own calendar, so its validity is announced (Kappali pendings/793).
+    /// </summary>
+    [Fact]
+    public async Task Handle_RangeEndingTodayInTijuanaAfterUtcMidnight_AnnouncesItsValidity()
+    {
+        // Arrange
+        var raised = await WatchInTijuanaAsync(Instant.FromUtc(2028, 1, 1, 3, 30));
+
+        // Assert
+        var alert = Assert.IsType<NumberingRangeRunningOutDomainEvent>(Assert.Single(raised));
+
+        Assert.Equal(NumberingRangeAlert.Validity, alert.Alert);
+    }
+
+    /// <summary>
+    /// Once January 1 starts in Tijuana the range ended: nothing is announced and its numbers are not even counted.
+    /// </summary>
+    [Fact]
+    public async Task Handle_RangeThatEndedOnItsIssuerCalendar_IsNotLookedAt()
+    {
+        // Arrange
+        var raised = await WatchInTijuanaAsync(Instant.FromUtc(2028, 1, 1, 9, 0));
+
+        // Assert
+        Assert.Empty(raised);
+        documents.Verify(x => x.FindHighestConsecutiveAsync(It.IsAny<Guid>(), It.IsAny<ElectronicDocumentType>(), It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Watches a range valid until 2027-12-31 of an issuer in Tijuana at <paramref name="now"/>.
+    /// </summary>
+    private async Task<List<IDomainEvent>> WatchInTijuanaAsync(Instant now)
+    {
+        var tijuana = IssuerAggregate.Register(TestData.Tenant, TestData.FiscalData() with { TimeZoneId = "America/Tijuana" }, "Simulated", TestData.User, TestData.CheckDigitRules());
+        var local = TestData.Range(tijuana);
+
+        tijuana.GetAndClearEvents();
+        local.GetAndClearEvents();
+
+        ranges.Setup(x => x.FindWatchedAsync(It.IsAny<CancellationToken>())).ReturnsAsync([local]);
+        ranges.Setup(x => x.FindAsync<NumberingRangeAggregate>(local.Id, It.IsAny<CancellationToken>())).ReturnsAsync(local);
+        issuers.Setup(x => x.FindAsync<IssuerAggregate>(tijuana.Id, It.IsAny<CancellationToken>())).ReturnsAsync(tijuana);
+
+        var watch = new WatchNumberingRangesCommandHandler(ranges.Object, documents.Object, issuers.Object, pubsub.Object, Fakes.Clock(now), Fakes.Options(Fakes.Options()), NullLogger<WatchNumberingRangesCommandHandler>.Instance);
+
+        await watch.Handle(new WatchNumberingRangesCommand(), CancellationToken.None);
+
+        return [.. pubsub.Published()];
     }
 
     [Fact]

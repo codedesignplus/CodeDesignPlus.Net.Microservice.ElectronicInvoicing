@@ -64,12 +64,15 @@ public interface INumberingRangeRepository : IRepositoryBase
     Task<List<NumberingRangeAggregate>> FindAllAsync(Guid tenant, ElectronicDocumentType? type, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The active ranges of every issuer whose validity has not ended before a day, for the watch.
+    /// The active ranges of every issuer, for the watch.
     /// </summary>
-    /// <param name="notEndedBefore">The earliest day a range may end and still be watched.</param>
+    /// <remarks>
+    /// Which ones already ended is not decided here: each range ends on the calendar of its issuer, and the watch looks at
+    /// it there (Kappali pendings/793).
+    /// </remarks>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The ranges.</returns>
-    Task<List<NumberingRangeAggregate>> FindWatchedAsync(LocalDate notEndedBefore, CancellationToken cancellationToken);
+    Task<List<NumberingRangeAggregate>> FindWatchedAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>

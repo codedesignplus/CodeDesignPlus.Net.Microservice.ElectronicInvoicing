@@ -81,11 +81,11 @@ public class NumberingRangeRepository(IServiceProvider serviceProvider, IOptions
     }
 
     /// <inheritdoc/>
-    public async Task<List<NumberingRangeAggregate>> FindWatchedAsync(LocalDate notEndedBefore, CancellationToken cancellationToken)
+    public async Task<List<NumberingRangeAggregate>> FindWatchedAsync(CancellationToken cancellationToken)
     {
         var builder = Builders<NumberingRangeAggregate>.Filter;
 
-        var filter = builder.Eq(x => x.IsActive, true) & builder.Eq(x => x.IsDeleted, false) & builder.Gte(x => x.ValidUntil, notEndedBefore);
+        var filter = builder.Eq(x => x.IsActive, true) & builder.Eq(x => x.IsDeleted, false);
 
         return await GetCollection<NumberingRangeAggregate>().Find(filter).ToListAsync(cancellationToken);
     }
